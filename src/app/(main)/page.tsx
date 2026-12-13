@@ -200,7 +200,7 @@ export default function Home() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
             <div className="lg:col-span-7 relative order-2 lg:order-1">
               <div className="rounded-xl overflow-hidden shadow-xl bg-surface-container">
-                <img alt="Editorial bride showcasing Sankriti bespoke wedding collection saree" className="w-full h-auto object-cover aspect-[4/3] lg:aspect-auto" src="https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&q=80&w=1200"/>
+                <img alt="Editorial bride showcasing Sanskriti Sarees Mill bespoke wedding collection saree" className="w-full h-auto object-cover object-top aspect-[4/5] lg:aspect-auto lg:max-h-[760px]" src="/aboutimage.png"/>
               </div>
               <div className="absolute -bottom-4 right-4 md:-bottom-6 md:-right-4 lg:right-8 bg-surface-container-lowest p-4 md:p-6 rounded-lg shadow-xl max-w-[240px] md:max-w-xs border border-surface-container">
                 <span className="font-label-md text-[8px] md:text-[10px] uppercase tracking-widest text-on-surface-variant block mb-1">Couture Service</span>
@@ -261,6 +261,19 @@ export default function Home() {
               <span>Learn More About Us</span>
               <span className="material-symbols-outlined text-sm">open_in_new</span>
             </Link>
+            <a
+              href="https://www.instagram.com/sanskriti.sareemill/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 font-label-md text-xs uppercase tracking-widest text-on-surface hover:text-primary transition-colors"
+            >
+              <svg className="w-4 h-4 text-primary flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+              </svg>
+              <span>Instagram</span>
+            </a>
           </div>
         </div>
       </section>

@@ -66,7 +66,7 @@ export default function AdminPage() {
   const fetchProducts = useCallback(async () => {
     setLoadingProducts(true);
     try {
-      const res = await fetch(`${BACKEND_URL}/api/products`);
+      const res = await fetch(`${BACKEND_URL}/api/products?includeDrafts=1`);
       if (res.ok) setProducts(await res.json());
     } catch (err) {
       console.error(err);

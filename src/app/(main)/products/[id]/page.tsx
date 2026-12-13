@@ -35,6 +35,7 @@ interface Product {
   originalPrice?: number;
   stock?: number;
   image?: string;
+  images?: string[];
   category: string;
   isBestSeller?: boolean;
   colors?: string[];
@@ -59,6 +60,7 @@ export default function ProductDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [quantity, setQuantity] = useState(1);
+  const [activeImage, setActiveImage] = useState(0);
   const { addToCart, setCartOpen } = useCart();
 
   useEffect(() => {
@@ -123,6 +125,8 @@ export default function ProductDetailPage() {
 
   const stock = typeof product.stock === "number" ? product.stock : 10;
   const isOutOfStock = stock <= 0;
+  const gallery = product.images?.length ? product.images : product.image ? [product.image] : [];
+  const mainImage = gallery[Math.min(activeImage, Math.max(gallery.length - 1, 0))];
 
   return (
     <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-8 md:py-16">
@@ -139,11 +143,28 @@ export default function ProductDetailPage() {
         <div className="lg:col-span-7 space-y-4">
           <div className="rounded-xl overflow-hidden bg-surface-container border border-outline-variant/30 shadow-lg flex items-center justify-center min-h-[50vh]">
             <img
-              src={optimizeImage(product.image || "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&q=80&w=1200", 1200)}
+              src={optimizeImage(mainImage || "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&q=80&w=1200", 1200)}
               alt={product.name}
               className="w-full h-auto max-h-[85vh] object-contain"
             />
           </div>
+          {gallery.length > 1 && (
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {gallery.map((url, i) => (
+                <button
+                  key={url}
+                  type="button"
+                  onClick={() => setActiveImage(i)}
+                  aria-label={`View photo ${i + 1}`}
+                  className={`flex-shrink-0 w-16 h-20 md:w-20 md:h-24 rounded-md overflow-hidden border-2 transition-colors ${
+                    i === activeImage ? "border-primary" : "border-outline-variant/30 hover:border-primary/60"
+                  }`}
+                >
+                  <img src={optimizeImage(url, 200)} alt={`${product.name} ${i + 1}`} className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
           {/* Badges below image — never overlap on mobile */}
           <div className="flex flex-wrap gap-2 pt-1">
             {product.isBestSeller && (

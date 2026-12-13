@@ -339,10 +339,10 @@ export default function CheckoutPage() {
   return (
     <div className="max-w-6xl mx-auto px-4 md:px-8 py-8 md:py-16 text-gray-900">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-        
+
         {/* Left Column — Form Fields */}
         <form onSubmit={handlePayNow} className="lg:col-span-7 space-y-8 bg-white p-6 md:p-8 rounded-2xl border border-gray-200 shadow-xs">
-          
+
           {/* Disclaimer Banner */}
           <div className="bg-amber-500/10 border border-amber-600/30 rounded-xl p-4 flex gap-3 items-start">
             <span className="material-symbols-outlined text-amber-800 text-xl">info</span>
