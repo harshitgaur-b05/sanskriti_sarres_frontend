@@ -38,6 +38,9 @@
   --font-label-md: var(--font-montserrat);
   --font-body-lg: var(--font-montserrat);
 
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
   --text-title-lg: 20px;
   --text-title-lg--line-height: 28px;
   
@@ -100,4 +103,91 @@
 
 ::-webkit-scrollbar {
   display: none;
+}
+
+/* Design-engineered motion utilities (emil-design-eng / animate) */
+.jharokha-card {
+  opacity: 0;
+  transform: translateY(12px) scale(0.97);
+  transition:
+    opacity 320ms var(--ease-out),
+    transform 320ms var(--ease-out);
+  will-change: transform, opacity;
+}
+
+.jharokha-card[data-visible="true"] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.jharokha-card:active {
+  transform: scale(0.97);
+  transition: transform 140ms var(--ease-out);
+}
+
+.jharokha-photo {
+  transition: transform 280ms var(--ease-out);
+}
+
+.jharokha-arch-frame {
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 220ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .jharokha-card:hover .jharokha-photo {
+    transform: scale(1.04);
+  }
+  .jharokha-card:hover .jharokha-arch-frame {
+    opacity: 1;
+  }
+}
+
+.ceremony-detail-panel {
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 200ms var(--ease-out),
+    filter 200ms ease;
+}
+
+.ceremony-detail-panel[data-transitioning="true"] {
+  opacity: 0.65;
+  transform: translateY(4px);
+  filter: blur(2px);
+}
+
+.press-cta {
+  transition:
+    transform 150ms var(--ease-out),
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.press-cta:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jharokha-card {
+    transform: none;
+    transition: opacity 200ms ease;
+  }
+  .jharokha-card[data-visible="true"] {
+    transform: none;
+  }
+  .jharokha-card:active,
+  .press-cta:active {
+    transform: none;
+  }
+  .jharokha-photo {
+    transition: none;
+  }
+  .ceremony-detail-panel {
+    transition: opacity 180ms ease;
+  }
+  .ceremony-detail-panel[data-transitioning="true"] {
+    transform: none;
+    filter: none;
+  }
 }

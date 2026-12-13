@@ -6,6 +6,7 @@ import { priceCategories, mockProducts } from "@/lib/mockData";
 import { useCart } from "@/lib/CartContext";
 import { optimizeImage } from "@/lib/image";
 import HeroCarousel from "@/components/HeroCarousel";
+import WeddingCeremoniesSection from "@/components/WeddingCeremoniesSection";
 
 interface Product {
   id: string;
@@ -193,6 +194,9 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* Wedding Ceremonies Jharokha Section */}
+      <WeddingCeremoniesSection />
 
       {/* Wedding Collection Section */}
       <section className="py-12 md:py-16 lg:py-24 bg-surface px-margin-mobile md:px-margin-desktop" id="wedding-collection">
