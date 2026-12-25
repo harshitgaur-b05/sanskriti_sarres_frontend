@@ -1,5 +1,6 @@
 import { blogPath, productPath, type BlogPost, type CatalogProduct } from "./catalog";
 import { colorFamilies } from "./productFilters";
+import { productImages } from "./productImages";
 import { productTypeOf } from "./productTags";
 import { SITE, SITE_URL, absoluteUrl, clean } from "./site";
 
@@ -53,7 +54,7 @@ export const breadcrumbSchema = (items: { name: string; path: string }[]) => ({
 });
 
 export function productSchema(p: CatalogProduct) {
-  const images = p.images?.length ? p.images : p.image ? [p.image] : [];
+  const images = productImages(p).map(absoluteUrl);
   const colors = [...new Set((p.colors ?? []).flatMap(colorFamilies))];
   const details = [
     ["Craft", p.craft],

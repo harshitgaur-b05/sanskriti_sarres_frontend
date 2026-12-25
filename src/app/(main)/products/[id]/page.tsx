@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import JsonLd from "@/components/JsonLd";
 import ProductDetail from "@/components/ProductDetail";
 import { decodeParam, getProduct, getProducts, productPath } from "@/lib/catalog";
+import { productImages } from "@/lib/productImages";
 import { clean, excerpt } from "@/lib/site";
 import { breadcrumbSchema, productSchema } from "@/lib/structuredData";
 
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = clean(product.name);
   const description = excerpt(product.description);
   const url = productPath(product);
-  const images = product.image ? [{ url: product.image, alt: title }] : undefined;
+  const images = productImages(product).slice(0, 1).map((image) => ({ url: image, alt: title }));
   return {
     title,
     description,

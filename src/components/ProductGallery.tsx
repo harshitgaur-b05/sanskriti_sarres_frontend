@@ -10,7 +10,7 @@ const AUTO_ADVANCE_MS = 3500;
  * Auto-play stops for good once the shopper takes over, waits while the mouse
  * is over a photo, and never starts for people who prefer reduced motion.
  */
-export default function ProductGallery({ images, name }: { images: string[]; name: string }) {
+export default function ProductGallery({ images, namedImages, name }: { images: string[]; namedImages: string[]; name: string }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const hovering = useRef(false);
   const [index, setIndex] = useState(0);
@@ -63,7 +63,12 @@ export default function ProductGallery({ images, name }: { images: string[]; nam
           {images.map((url, i) => (
             <img
               key={url}
-              src={optimizeImage(url, 1200)}
+              src={namedImages[i]?.startsWith("/") ? namedImages[i] : optimizeImage(url, 1200)}
+              onError={(e) => {
+                // A photo added minutes ago may not have its readable address yet.
+                const original = optimizeImage(url, 1200);
+                if (e.currentTarget.src !== original) e.currentTarget.src = original;
+              }}
               alt={count > 1 ? `${name}, photo ${i + 1} of ${count}` : name}
               fetchPriority={i === 0 ? "high" : "low"}
               loading={i === 0 ? "eager" : "lazy"}

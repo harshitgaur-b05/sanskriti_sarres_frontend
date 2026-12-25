@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCart } from "@/lib/CartContext";
 import ProductGallery from "@/components/ProductGallery";
 import type { CatalogProduct } from "@/lib/catalog";
+import { productImages, storedImages } from "@/lib/productImages";
 
 const FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&q=80&w=1200";
@@ -98,7 +99,7 @@ export default function ProductDetail({ productId, initialProduct }: { productId
 
   const stock = typeof product.stock === "number" ? product.stock : 10;
   const isOutOfStock = stock <= 0;
-  const gallery = product.images?.length ? product.images : product.image ? [product.image] : [];
+  const gallery = storedImages(product);
 
   return (
     <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pt-8 pb-24 md:py-16">
@@ -113,7 +114,7 @@ export default function ProductDetail({ productId, initialProduct }: { productId
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
         {/* Product Image Stage */}
         <div className="lg:col-span-7 min-w-0 space-y-4">
-          <ProductGallery key={productId} images={gallery.length ? gallery : [FALLBACK_IMAGE]} name={product.name} />
+          <ProductGallery key={productId} images={gallery.length ? gallery : [FALLBACK_IMAGE]} namedImages={productImages(product)} name={product.name} />
           {/* Badges below image — never overlap on mobile */}
           <div className="flex flex-wrap gap-2 pt-1">
             {product.isBestSeller && (
