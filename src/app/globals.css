@@ -217,13 +217,6 @@
   }
 }
 
-.swap-in {
-  transition: opacity 200ms ease;
-  @starting-style {
-    opacity: 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .press:active:not(:disabled) {
     transform: none;

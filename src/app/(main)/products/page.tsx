@@ -147,8 +147,13 @@ function ProductListing() {
     if (!drawerOpen) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDrawerOpen(false);
     window.addEventListener("keydown", onKey);
+    // The drawer is hidden from lg up, so unfolding or rotating must also release the scroll lock.
+    const wide = window.matchMedia("(min-width: 1024px)");
+    const onWide = () => wide.matches && setDrawerOpen(false);
+    wide.addEventListener("change", onWide);
     document.body.style.overflow = "hidden";
     return () => {
+      wide.removeEventListener("change", onWide);
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
     };

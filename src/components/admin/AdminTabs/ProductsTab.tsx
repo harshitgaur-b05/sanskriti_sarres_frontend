@@ -548,6 +548,36 @@ function parseCsv(text: string): string[][] {
 }
 
 const LOW_STOCK = 3;
+
+// Click, type the exact number, press Enter (or click away) to save. Escape cancels.
+function StockInput({ value, label, tone, onCommit }: { value: number; label: string; tone: string; onCommit: (n: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null); // null = not editing
+  const cancelled = useRef(false);
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      aria-label={label}
+      title="Type a number and press Enter"
+      value={draft ?? String(value)}
+      onFocus={(e) => {
+        cancelled.current = false;
+        setDraft(String(value));
+        e.target.select(); // typing replaces the old number
+      }}
+      onChange={(e) => setDraft(e.target.value.replace(/\D/g, "").slice(0, 6))}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") cancelled.current = true;
+        if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur();
+      }}
+      onBlur={() => {
+        if (!cancelled.current && draft) onCommit(Number(draft));
+        setDraft(null);
+      }}
+      className={`w-16 h-8 px-1 text-center rounded-lg text-sm font-semibold border cursor-text focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 ${tone}`}
+    />
+  );
+}
 type Filter = "all" | "low" | "out" | "draft";
 
 // ── Main ProductsTab ──────────────────────────────────────────────────────────
@@ -567,8 +597,8 @@ export default function ProductsTab({
   const [busy, setBusy] = useState(false);
   // Optimistic stock overrides so +/- feels instant
   const [stockOverride, setStockOverride] = useState<Record<string, number>>({});
-  const [editingStockId, setEditingStockId] = useState<string | null>(null);
-  const [stockDraft, setStockDraft] = useState("");
+  // Per product: requests run one after another, so fast clicks can't arrive out of order
+  const stockQueue = useRef<Record<string, { tail: Promise<void>; pending: number; saved: number }>>({});
   const fileRef = useRef<HTMLInputElement>(null);
   const getId = (p: Product) => (p._id || p.id) as string;
   const stockOf = (p: Product) => stockOverride[getId(p)] ?? p.stock;
@@ -626,31 +656,33 @@ export default function ProductsTab({
   };
 
   // ── Stock ──
-  const changeStock = async (p: Product, body: { delta?: number; set?: number }) => {
+  const changeStock = (p: Product, body: { delta?: number; set?: number }) => {
     const id = getId(p);
     const prev = stockOf(p);
     const next = body.set !== undefined ? Math.max(0, body.set) : Math.max(0, prev + (body.delta || 0));
     if (next === prev) return;
     setStockOverride((o) => ({ ...o, [id]: next }));
-    try {
-      const res = await fetch(`${BACKEND_URL}/api/products/${id}/stock`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) throw new Error();
-      const saved = await res.json();
-      setStockOverride((o) => ({ ...o, [id]: saved.stock }));
-    } catch {
-      setStockOverride((o) => ({ ...o, [id]: prev }));
-      showToast("Could not update stock", "error");
-    }
-  };
 
-  const commitStockDraft = (p: Product) => {
-    const n = Math.floor(Number(stockDraft));
-    setEditingStockId(null);
-    if (stockDraft.trim() !== "" && Number.isFinite(n) && n >= 0) changeStock(p, { set: n });
+    const queue = (stockQueue.current[id] ??= { tail: Promise.resolve(), pending: 0, saved: prev });
+    if (queue.pending === 0) queue.saved = prev;
+    queue.pending += 1;
+    queue.tail = queue.tail.then(async () => {
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/products/${id}/stock`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        if (!res.ok) throw new Error();
+        queue.saved = (await res.json()).stock;
+        if (body.set !== undefined) showToast(`Stock set to ${queue.saved}`);
+      } catch {
+        showToast("Could not update stock", "error");
+      }
+      queue.pending -= 1;
+      // Show the server's number once the last click has been saved
+      if (queue.pending === 0) setStockOverride((o) => ({ ...o, [id]: queue.saved }));
+    });
   };
 
   // ── Duplicate ──
@@ -940,6 +972,7 @@ export default function ProductsTab({
 
                           {/* Inline stock stepper */}
                           <div className="flex items-center gap-1">
+                            <span className="text-[11px] text-neutral-400 mr-1">Stock</span>
                             <button
                               onClick={() => changeStock(p, { delta: -1 })}
                               disabled={isOut}
@@ -948,31 +981,12 @@ export default function ProductsTab({
                             >
                               −
                             </button>
-                            {editingStockId === id ? (
-                              <input
-                                autoFocus
-                                type="number"
-                                min={0}
-                                value={stockDraft}
-                                onChange={(e) => setStockDraft(e.target.value)}
-                                onBlur={() => commitStockDraft(p)}
-                                onKeyDown={(e) => {
-                                  if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-                                  if (e.key === "Escape") setEditingStockId(null);
-                                }}
-                                className="w-14 h-8 text-center bg-neutral-950 border border-amber-500 rounded-lg text-sm text-neutral-100 focus:outline-none"
-                              />
-                            ) : (
-                              <button
-                                onClick={() => { setEditingStockId(id); setStockDraft(String(st)); }}
-                                title="Click to type an exact number"
-                                className={`min-w-[3rem] h-8 px-2 rounded-lg text-sm font-semibold border ${
-                                  isOut ? "text-rose-300 border-rose-800 bg-rose-950/40" : isLow ? "text-amber-300 border-amber-700 bg-amber-950/30" : "text-neutral-100 border-neutral-700 bg-neutral-950"
-                                }`}
-                              >
-                                {st}
-                              </button>
-                            )}
+                            <StockInput
+                              value={st}
+                              label={`Stock for ${p.name}`}
+                              tone={isOut ? "text-rose-300 border-rose-800 bg-rose-950/40" : isLow ? "text-amber-300 border-amber-700 bg-amber-950/30" : "text-neutral-100 border-neutral-600 bg-neutral-950"}
+                              onCommit={(n) => changeStock(p, { set: n })}
+                            />
                             <button
                               onClick={() => changeStock(p, { delta: 1 })}
                               aria-label="Increase stock"
