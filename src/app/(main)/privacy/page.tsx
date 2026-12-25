@@ -2,7 +2,8 @@ import React from "react";
 import Link from "next/link";
 
 export const metadata = {
-  title: "Privacy Policy | Sanskriti Sarees Mill",
+  title: "Privacy Policy",
+  alternates: { canonical: "/privacy" },
   description: "Learn how Sanskriti Sarees Mill collects, uses, and safeguards customer personal data in compliance with Indian privacy laws.",
 };
 
@@ -19,8 +20,8 @@ export default function PrivacyPolicyPage() {
           <h2 className="text-base md:text-lg font-bold text-on-surface mb-2">1. Introduction & Business Identity</h2>
           <p>
             Sanskriti Sarees Mill ("we", "our", or "us") operates the website{" "}
-            <a href="https://sanskriti-sarres-frontend.vercel.app/" className="text-primary underline">
-              https://sanskriti-sarres-frontend.vercel.app/
+            <a href="https://www.sanskritisareesmills.com/" className="text-primary underline">
+              https://www.sanskritisareesmills.com/
             </a>. We are a local saree retail shop operating from:
           </p>
           <div className="bg-surface-container-low p-4 rounded-lg border border-outline-variant/30 my-3 text-xs text-on-surface">

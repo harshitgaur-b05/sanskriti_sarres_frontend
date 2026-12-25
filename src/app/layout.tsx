@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Playfair_Display, Montserrat } from "next/font/google";
 import "./globals.css";
+import { SITE_URL } from "@/lib/site";
 
 const playfair = Playfair_Display({
   variable: "--font-playfair",
@@ -13,7 +14,7 @@ const montserrat = Montserrat({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://sanskriti-sarres-frontend.vercel.app"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Sanskriti Sarees Mill | Traditional & Bridal Sarees",
     template: "%s | Sanskriti Sarees Mill",
@@ -33,13 +34,13 @@ export const metadata: Metadata = {
     title: "Sanskriti Sarees Mill | Shahdara, Delhi",
     description:
       "Local saree retail shop based in Shahdara, Delhi offering curated traditional and bridal sarees.",
-    url: "https://sanskriti-sarres-frontend.vercel.app",
+    url: SITE_URL,
     siteName: "Sanskriti Sarees Mill",
     images: [
       {
         url: "/logo_sanskriti.webp",
-        width: 1200,
-        height: 630,
+        width: 1284,
+        height: 1225,
         alt: "Sanskriti Sarees Mill Logo",
       },
     ],

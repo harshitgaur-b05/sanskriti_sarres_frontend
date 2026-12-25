@@ -2,7 +2,8 @@ import React from "react";
 import Link from "next/link";
 
 export const metadata = {
-  title: "Terms of Service | Sanskriti Sarees Mill",
+  title: "Terms of Service",
+  alternates: { canonical: "/terms" },
   description: "Read the Terms and Conditions for purchasing sarees from Sanskriti Sarees Mill in Shahdara, Delhi.",
 };
 
@@ -19,8 +20,8 @@ export default function TermsPage() {
           <h2 className="text-base md:text-lg font-bold text-on-surface mb-2">1. Business Identity & Acceptance</h2>
           <p>
             Welcome to Sanskriti Sarees Mill. These Terms & Conditions ("Terms") govern your use of our website located at{" "}
-            <a href="https://sanskriti-sarres-frontend.vercel.app/" className="text-primary underline">
-              https://sanskriti-sarres-frontend.vercel.app/
+            <a href="https://www.sanskritisareesmills.com/" className="text-primary underline">
+              https://www.sanskritisareesmills.com/
             </a>{" "}
             and any purchase of goods made through it.
           </p>

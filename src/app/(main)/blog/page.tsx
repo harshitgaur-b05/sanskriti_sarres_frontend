@@ -1,17 +1,12 @@
-"use client";
-
-import { useEffect, useState } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
+import { blogPath, getBlogs } from "@/lib/catalog";
 
-interface Blog {
-  id: string;
-  title: string;
-  content: string;
-  image?: string;
-  createdAt: string;
-}
-
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
+export const metadata: Metadata = {
+  title: "The Weaver's Journal",
+  description: "Stories about saree weaves, craftsmanship and draping from Sanskriti Sarees Mill in Shahdara, Delhi.",
+  alternates: { canonical: "/blog" },
+};
 
 const defaultPosts = [
   {
@@ -37,21 +32,10 @@ const defaultPosts = [
   }
 ];
 
-export default function BlogPage() {
-  const [blogs, setBlogs] = useState<Blog[]>([]);
-
-  useEffect(() => {
-    fetch(`${BACKEND_URL}/api/admin/blogs`)
-      .then((res) => (res.ok ? res.json() : []))
-      .then((data) => {
-        if (data && data.length > 0) {
-          setBlogs(data);
-        }
-      })
-      .catch((err) => console.log("Failed to fetch blogs", err));
-  }, []);
-
-  const displayBlogs = blogs.length > 0 ? blogs : defaultPosts;
+export default async function BlogPage() {
+  const blogs = await getBlogs();
+  // Sample posts have no article page of their own, so they are not linked.
+  const displayBlogs = blogs.length > 0 ? blogs.map((b) => ({ ...b, href: blogPath(b) })) : defaultPosts.map((p) => ({ ...p, href: null }));
 
   return (
     <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-16 md:py-24 font-sans">
@@ -65,7 +49,7 @@ export default function BlogPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 lg:gap-12">
         {displayBlogs.map((post) => (
-          <article key={post.id} className="group flex flex-col cursor-pointer border border-outline-variant/20 rounded-lg overflow-hidden p-4 bg-surface-container-lowest">
+          <article key={post.id} className="group relative flex flex-col border border-outline-variant/20 rounded-lg overflow-hidden p-4 bg-surface-container-lowest">
             <div className="aspect-[4/3] overflow-hidden rounded-md mb-6 bg-surface-container relative">
               <img
                 src={post.image || "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&q=80&w=800"}
@@ -80,10 +64,10 @@ export default function BlogPage() {
             </div>
             <div className="flex-1 flex flex-col">
               <span className="font-caption text-[11px] text-on-surface-variant uppercase tracking-widest mb-3">
-                {new Date(post.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                {new Date(post.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}
               </span>
               <h2 className="font-title-lg text-xl md:text-2xl text-on-surface mb-3 group-hover:text-primary transition-colors leading-tight">
-                {post.title}
+                {post.href ? <Link href={post.href} className="after:absolute after:inset-0">{post.title}</Link> : post.title}
               </h2>
               <p className="font-body-md text-xs md:text-sm text-on-surface-variant mb-6 line-clamp-3 leading-relaxed">
                 {post.content}

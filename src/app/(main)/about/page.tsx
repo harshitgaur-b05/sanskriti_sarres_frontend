@@ -1,7 +1,8 @@
 import Link from "next/link";
 
 export const metadata = {
-  title: "About Us | Sanskriti Sarees Mill",
+  title: "About Us",
+  alternates: { canonical: "/about" },
   description: "Learn about Sanskriti Sarees Mill, a local saree retail shop based in Shahdara, Delhi offering curated traditional and bridal drapes.",
 };
 

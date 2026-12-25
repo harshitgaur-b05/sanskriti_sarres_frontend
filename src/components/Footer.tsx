@@ -34,6 +34,7 @@ export default function Footer() {
             <li><Link href="/terms" className="hover:text-primary transition-colors">Terms of Service</Link></li>
             <li><Link href="/shipping-policy" className="hover:text-primary transition-colors">Shipping & Delivery Policy</Link></li>
             <li><Link href="/refund-policy" className="hover:text-primary transition-colors">Returns & Refunds Policy</Link></li>
+            <li><Link href="/faq" className="hover:text-primary transition-colors">FAQ</Link></li>
             <li><Link href="/contact" className="hover:text-primary transition-colors">Contact & Support</Link></li>
           </ul>
         </div>

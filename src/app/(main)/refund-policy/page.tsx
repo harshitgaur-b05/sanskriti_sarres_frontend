@@ -2,7 +2,8 @@ import React from "react";
 import Link from "next/link";
 
 export const metadata = {
-  title: "Returns, Refunds & Cancellation Policy | Sanskriti Sarees Mill",
+  title: "Returns, Refunds & Cancellation Policy",
+  alternates: { canonical: "/refund-policy" },
   description: "Read the clear, compliant Return, Refund, and Cancellation Policy for Sanskriti Sarees Mill in Shahdara, Delhi.",
 };
 

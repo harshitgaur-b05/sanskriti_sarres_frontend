@@ -2,7 +2,8 @@ import React from "react";
 import Link from "next/link";
 
 export const metadata = {
-  title: "Shipping & Delivery Policy | Sanskriti Sarees Mill",
+  title: "Shipping & Delivery Policy",
+  alternates: { canonical: "/shipping-policy" },
   description: "Learn about delivery charges, domestic timelines, order processing, and tracking for Sanskriti Sarees Mill in Shahdara, Delhi.",
 };
 
