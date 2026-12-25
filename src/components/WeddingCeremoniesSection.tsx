@@ -21,7 +21,7 @@ interface WeddingCeremony {
 const WEDDING_CEREMONIES: WeddingCeremony[] = [
   {
     id: "engagement",
-    title: "Engagement Sarees",
+    title: "Engagement Edit",
     shortTitle: "Engagement",
     ritualTag: "Ring Ceremony & Sagai",
     image: "/wedding/engagement.jpg",
@@ -40,7 +40,7 @@ const WEDDING_CEREMONIES: WeddingCeremony[] = [
   },
   {
     id: "cocktail",
-    title: "Cocktail Sarees",
+    title: "Cocktail Edit",
     shortTitle: "Cocktail",
     ritualTag: "Evening Soirée & Toast",
     image: "/wedding/cocktail.jpg",
@@ -59,7 +59,7 @@ const WEDDING_CEREMONIES: WeddingCeremony[] = [
   },
   {
     id: "reception",
-    title: "Reception Sarees",
+    title: "Reception Edit",
     shortTitle: "Reception",
     ritualTag: "Grand Evening Banquet",
     image: "/wedding/reception.jpg",
@@ -78,7 +78,7 @@ const WEDDING_CEREMONIES: WeddingCeremony[] = [
   },
   {
     id: "sangeet",
-    title: "Sangeet Sarees",
+    title: "Sangeet Edit",
     shortTitle: "Sangeet",
     ritualTag: "Music & Dance Celebrations",
     image: "/wedding/sangeet.jpg",
@@ -97,7 +97,7 @@ const WEDDING_CEREMONIES: WeddingCeremony[] = [
   },
   {
     id: "mehendi",
-    title: "Mehendi Sarees",
+    title: "Mehendi Edit",
     shortTitle: "Mehendi",
     ritualTag: "Sunlit Henna Courtyard",
     image: "/wedding/mehendi.jpg",
@@ -231,7 +231,7 @@ export default function WeddingCeremoniesSection() {
         {/* 5 Mughal Jharokha Scalloped Arch Cards */}
         <div
           role="tablist"
-          aria-label="Wedding ceremony saree categories"
+          aria-label="Wedding ceremony collections"
           className="flex lg:grid lg:grid-cols-5 gap-4 md:gap-6 overflow-x-auto lg:overflow-visible snap-x snap-mandatory pb-4 lg:pb-0 -mx-2 px-2 lg:mx-0 lg:px-0"
         >
           {WEDDING_CEREMONIES.map((ceremony, idx) => {
@@ -395,7 +395,7 @@ export default function WeddingCeremoniesSection() {
 
               <div className="pt-2 flex flex-col sm:flex-row gap-3">
                 <Link
-                  href="/products"
+                  href={`/products?event=${encodeURIComponent(activeCeremony.shortTitle)}`}
                   className="press-cta inline-flex items-center justify-center gap-2 px-5 py-3 bg-primary text-on-primary font-label-md text-xs uppercase tracking-widest rounded-lg hover:bg-tertiary-container text-center flex-1"
                 >
                   <span>Shop {activeCeremony.shortTitle} Edit</span>

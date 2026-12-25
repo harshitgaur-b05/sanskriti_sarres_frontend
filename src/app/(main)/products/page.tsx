@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import ProductCard, { ProductCardSkeleton, type CardProduct } from "@/components/ProductCard";
 import Reveal from "@/components/Reveal";
@@ -17,6 +18,7 @@ import {
   type Filters,
   type FilterableProduct,
 } from "@/lib/productFilters";
+import { productTypeOf } from "@/lib/productTags";
 
 type Product = CardProduct & FilterableProduct;
 
@@ -165,11 +167,19 @@ function ProductListing() {
   // Only offer options that lead to at least one saree (or are already selected).
   const categories = uniqueOptions([...products.map((p) => p.category), ...filters.categories]);
   const occasions = uniqueOptions([...products.map((p) => p.occasion), ...filters.occasions]);
+  const types = uniqueOptions([...products.map(productTypeOf), ...filters.types]);
+  const events = uniqueOptions([...products.flatMap((p) => p.weddingEvents ?? []), ...filters.events]);
+  const eventCount = (event: string) => products.filter((p) => has(p.weddingEvents ?? [], event)).length;
+  // Set when the shopper arrives from a homepage wedding card.
+  const singleEvent = filters.events.length === 1 ? filters.events[0] : null;
+  const title = singleEvent ? `${singleEvent} Edit` : types.some((t) => t !== "Saree") ? "Our Collection" : "All Sarees";
   const colorCount = (name: string) => products.filter((p) => p.colors?.some((c) => colorFamilies(c).includes(name))).length;
   const colors = SAREE_COLORS.filter((c) => filters.colors.includes(c.name) || colorCount(c.name) > 0);
   const tiers = DISCOUNT_TIERS.filter((t) => filters.discount === t || products.some((p) => discountPercent(p) >= t));
 
   const chips = [
+    ...filters.types.map((v) => ({ label: v, remove: () => setFilters({ types: toggle(filters.types, v) }) })),
+    ...filters.events.map((v) => ({ label: v, remove: () => setFilters({ events: toggle(filters.events, v) }) })),
     ...filters.categories.map((v) => ({ label: v, remove: () => setFilters({ categories: toggle(filters.categories, v) }) })),
     ...filters.occasions.map((v) => ({ label: v, remove: () => setFilters({ occasions: toggle(filters.occasions, v) }) })),
     ...filters.colors.map((v) => ({ label: v, remove: () => setFilters({ colors: toggle(filters.colors, v) }) })),
@@ -189,6 +199,34 @@ function ProductListing() {
           </button>
         )}
       </div>
+
+      {(types.length > 1 || filters.types.length > 0) && (
+        <FilterSection title="Product Type">
+          {types.map((type) => (
+            <CheckRow
+              key={type}
+              label={type}
+              count={products.filter((p) => normalize(productTypeOf(p)) === normalize(type)).length}
+              checked={has(filters.types, type)}
+              onChange={() => setFilters({ types: toggle(filters.types, type) })}
+            />
+          ))}
+        </FilterSection>
+      )}
+
+      {events.length > 0 && (
+        <FilterSection title="Wedding Event">
+          {events.map((event) => (
+            <CheckRow
+              key={event}
+              label={event}
+              count={eventCount(event)}
+              checked={has(filters.events, event)}
+              onChange={() => setFilters({ events: toggle(filters.events, event) })}
+            />
+          ))}
+        </FilterSection>
+      )}
 
       {categories.length > 0 && (
         <FilterSection title="Category">
@@ -292,9 +330,9 @@ function ProductListing() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
               <span className="font-label-md text-[10px] uppercase tracking-[0.25em] text-on-surface-variant">Sankriti Archives</span>
-              <h1 className="font-headline-md md:font-headline-lg text-3xl md:text-headline-lg text-on-surface mt-1 leading-none">All Sarees</h1>
+              <h1 className="font-headline-md md:font-headline-lg text-3xl md:text-headline-lg text-on-surface mt-1 leading-none">{title}</h1>
               <p aria-live="polite" className="font-body-md text-xs text-on-surface-variant mt-1.5 min-h-4">
-                {status === "ready" && `${filtered.length} ${filtered.length === 1 ? "saree" : "sarees"}`}
+                {status === "ready" && `${filtered.length} ${filtered.length === 1 ? "piece" : "pieces"}`}
               </p>
             </div>
             <div className="flex items-center gap-3">
@@ -388,10 +426,23 @@ function ProductListing() {
                   Try Again
                 </button>
               </div>
+            ) : singleEvent && eventCount(singleEvent) === 0 ? (
+              <div className="text-center py-24">
+                <p className="font-headline-md text-lg text-on-surface mb-2">Our {singleEvent} edit is coming soon</p>
+                <p className="text-sm text-on-surface-variant mb-6">Contact us and we&apos;ll help you choose from our store.</p>
+                <div className="flex flex-wrap justify-center gap-3">
+                  <Link href="/contact" className="press px-6 py-3 bg-primary text-on-primary text-xs font-label-md uppercase tracking-widest">
+                    Contact Us
+                  </Link>
+                  <button type="button" onClick={clearAll} className="press px-6 py-3 border border-outline-variant text-on-surface text-xs font-label-md uppercase tracking-widest">
+                    View All
+                  </button>
+                </div>
+              </div>
             ) : filtered.length === 0 ? (
               <div className="text-center py-24">
                 <span aria-hidden="true" className="material-symbols-outlined text-5xl text-on-surface-variant mb-4">search_off</span>
-                <p className="font-headline-md text-lg text-on-surface mb-2">No sarees found</p>
+                <p className="font-headline-md text-lg text-on-surface mb-2">Nothing found</p>
                 <p className="text-sm text-on-surface-variant mb-6">Try adjusting your filters</p>
                 <button type="button" onClick={clearAll} className="press px-6 py-3 bg-primary text-on-primary text-xs font-label-md uppercase tracking-widest">
                   Clear Filters

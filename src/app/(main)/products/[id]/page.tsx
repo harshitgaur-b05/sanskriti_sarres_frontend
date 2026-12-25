@@ -45,6 +45,8 @@ interface Product {
   similarPieces?: string[];
   sku?: string;
   occasion?: string;
+  productType?: string;
+  weddingEvents?: string[];
   washCare?: string;
   sareeDimension?: string;
   blouseType?: string;
@@ -319,6 +321,18 @@ export default function ProductDetailPage() {
                 <div className="grid grid-cols-2 border-b border-outline-variant/30 last:border-b-0">
                   <div className="p-3 bg-surface-container-low text-xs text-on-surface-variant font-medium">Category</div>
                   <div className="p-3 text-xs text-on-surface font-semibold">{product.category}</div>
+                </div>
+              )}
+              {product.productType && (
+                <div className="grid grid-cols-2 border-b border-outline-variant/30 last:border-b-0">
+                  <div className="p-3 bg-surface-container-low text-xs text-on-surface-variant font-medium">Product Type</div>
+                  <div className="p-3 text-xs text-on-surface font-semibold">{product.productType}</div>
+                </div>
+              )}
+              {!!product.weddingEvents?.length && (
+                <div className="grid grid-cols-2 border-b border-outline-variant/30 last:border-b-0">
+                  <div className="p-3 bg-surface-container-low text-xs text-on-surface-variant font-medium">Wedding Event</div>
+                  <div className="p-3 text-xs text-on-surface font-semibold">{product.weddingEvents.join(", ")}</div>
                 </div>
               )}
               {product.occasion && (

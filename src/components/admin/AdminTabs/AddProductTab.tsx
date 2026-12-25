@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import ProductImagesField, { MIN_PRODUCT_IMAGES } from "../ProductImagesField";
+import ProductTagsFields from "../ProductTagsFields";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
 
@@ -71,6 +72,8 @@ const emptyForm = {
   customColorText: "",
   sku: "",
   occasion: "",
+  productType: "Saree",
+  weddingEvents: [] as string[],
   washCare: "",
   sareeDimension: "",
   blouseType: "",
@@ -152,6 +155,8 @@ export default function AddProductTab({ onSuccess, showToast }: Props) {
           similarPieces: [],
           sku: form.sku,
           occasion: form.occasion,
+          productType: form.productType,
+          weddingEvents: form.weddingEvents,
           washCare: form.washCare,
           sareeDimension: form.sareeDimension,
           blouseType: form.blouseType,
@@ -179,6 +184,7 @@ export default function AddProductTab({ onSuccess, showToast }: Props) {
             ...emptyForm,
             category: form.category,
             customCategory: form.customCategory,
+            productType: form.productType,
             price: form.price,
             originalPrice: form.originalPrice,
           })
@@ -218,7 +224,7 @@ export default function AddProductTab({ onSuccess, showToast }: Props) {
   return (
     <div className="max-w-6xl">
       <div className="mb-6">
-        <h2 className="text-2xl font-serif font-bold text-amber-100">Add New Saree</h2>
+        <h2 className="text-2xl font-serif font-bold text-amber-100">Add New Product</h2>
         <p className="text-sm text-neutral-400">Photos, name, price, stock — that&apos;s all you need. Everything else is optional.</p>
       </div>
 
@@ -236,7 +242,7 @@ export default function AddProductTab({ onSuccess, showToast }: Props) {
           {/* 2. Name + category */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className={labelCls}>Saree Name *</label>
+              <label className={labelCls}>Product Name *</label>
               <input
                 type="text"
                 placeholder="e.g. Kanjivaram Brocade Silk Saree"
@@ -265,6 +271,13 @@ export default function AddProductTab({ onSuccess, showToast }: Props) {
               )}
             </div>
           </div>
+
+          <ProductTagsFields
+            productType={form.productType}
+            weddingEvents={form.weddingEvents}
+            onTypeChange={(v) => set("productType", v)}
+            onEventsChange={(v) => set("weddingEvents", v)}
+          />
 
           {/* 3. Price + stock */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -425,7 +438,7 @@ export default function AddProductTab({ onSuccess, showToast }: Props) {
               disabled={submitting}
               className="flex-1 py-3.5 bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-white rounded-xl font-semibold text-sm shadow-lg shadow-amber-950/50 transition-all disabled:opacity-50"
             >
-              {submitting ? "Saving…" : "Publish saree"}
+              {submitting ? "Saving…" : "Publish product"}
             </button>
           </div>
           {!photosOk && (
@@ -455,7 +468,7 @@ export default function AddProductTab({ onSuccess, showToast }: Props) {
             <div className="p-4">
               <p className="text-[10px] uppercase tracking-wider text-amber-400/80">{finalCategory}</p>
               <h3 className="text-base font-serif font-bold text-neutral-100 mt-0.5 line-clamp-2">
-                {form.name || "Saree name"}
+                {form.name || "Product name"}
               </h3>
               <div className="flex items-baseline gap-2 mt-2">
                 <span className="text-lg font-bold text-amber-400">

@@ -5,6 +5,8 @@
  * as free text ("mint green"), while shoppers filter by family name ("Maroon").
  */
 
+import { productTypeOf } from "./productTags";
+
 export const SAREE_COLORS = [
   { name: "Red", hex: "#C62828" },
   { name: "Maroon", hex: "#7B1C1C" },
@@ -89,12 +91,16 @@ export interface FilterableProduct {
   originalPrice?: number;
   category: string;
   occasion?: string;
+  productType?: string;
+  weddingEvents?: string[];
   colors?: string[];
 }
 
 export interface Filters {
   categories: string[];
   occasions: string[];
+  types: string[];
+  events: string[];
   colors: string[];
   discount: number | null;
   min: number | null;
@@ -105,6 +111,8 @@ export interface Filters {
 export const NO_FILTERS: Filters = {
   categories: [],
   occasions: [],
+  types: [],
+  events: [],
   colors: [],
   discount: null,
   min: null,
@@ -133,6 +141,8 @@ export function discountPercent(product: { price: number; originalPrice?: number
 export function applyFilters<T extends FilterableProduct>(products: T[], f: Filters): T[] {
   const categories = f.categories.map(normalize);
   const occasions = f.occasions.map(normalize);
+  const types = f.types.map(normalize);
+  const events = f.events.map(normalize);
   // A reversed range (min above max) is read the way the shopper meant it.
   const reversed = f.min !== null && f.max !== null && f.min > f.max;
   const min = reversed ? f.max : f.min;
@@ -143,6 +153,8 @@ export function applyFilters<T extends FilterableProduct>(products: T[], f: Filt
     return (
       (!categories.length || categories.includes(normalize(p.category))) &&
       (!occasions.length || occasions.includes(normalize(p.occasion))) &&
+      (!types.length || types.includes(normalize(productTypeOf(p)))) &&
+      (!events.length || (p.weddingEvents ?? []).some((e) => events.includes(normalize(e)))) &&
       (!f.colors.length || (p.colors ?? []).some((c) => colorFamilies(c).some((x) => f.colors.includes(x)))) &&
       (f.discount === null || discountPercent(p) >= f.discount) &&
       (min === null || price >= min) &&
@@ -166,6 +178,8 @@ export function filtersFromQuery(query: string): Filters {
   return {
     categories: q.getAll("category"),
     occasions: q.getAll("occasion"),
+    types: q.getAll("type"),
+    events: q.getAll("event"),
     colors: q.getAll("color"),
     discount: number("discount"),
     min: number("min"),
@@ -178,6 +192,8 @@ export function filtersToQuery(f: Filters): string {
   const q = new URLSearchParams();
   f.categories.forEach((v) => q.append("category", v));
   f.occasions.forEach((v) => q.append("occasion", v));
+  f.types.forEach((v) => q.append("type", v));
+  f.events.forEach((v) => q.append("event", v));
   f.colors.forEach((v) => q.append("color", v));
   if (f.discount !== null) q.set("discount", String(f.discount));
   if (f.min !== null) q.set("min", String(f.min));

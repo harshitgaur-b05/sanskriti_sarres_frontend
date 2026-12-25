@@ -2,6 +2,8 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import ProductImagesField, { MIN_PRODUCT_IMAGES } from "../ProductImagesField";
+import ProductTagsFields from "../ProductTagsFields";
+import { productTypeOf } from "@/lib/productTags";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
 
@@ -23,6 +25,8 @@ export interface Product {
   similarPieces?: string[];
   sku?: string;
   occasion?: string;
+  productType?: string;
+  weddingEvents?: string[];
   washCare?: string;
   sareeDimension?: string;
   blouseType?: string;
@@ -97,6 +101,8 @@ function EditModal({ product, allProducts, onClose, onSaved, showToast }: EditMo
     similarPieces: product.similarPieces || [],
     sku: product.sku || "",
     occasion: product.occasion || "",
+    productType: productTypeOf(product),
+    weddingEvents: product.weddingEvents || [],
     washCare: product.washCare || "",
     sareeDimension: product.sareeDimension || "",
     blouseType: product.blouseType || "",
@@ -154,6 +160,8 @@ function EditModal({ product, allProducts, onClose, onSaved, showToast }: EditMo
           similarPieces: form.similarPieces,
           sku: form.sku,
           occasion: form.occasion,
+          productType: form.productType,
+          weddingEvents: form.weddingEvents,
           washCare: form.washCare,
           sareeDimension: form.sareeDimension,
           blouseType: form.blouseType,
@@ -184,7 +192,7 @@ function EditModal({ product, allProducts, onClose, onSaved, showToast }: EditMo
       >
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-neutral-800">
-          <h2 className="text-lg font-serif font-bold text-amber-100">Edit Saree</h2>
+          <h2 className="text-lg font-serif font-bold text-amber-100">Edit Product</h2>
           <button onClick={onClose} className="text-neutral-400 hover:text-neutral-200">
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -229,6 +237,13 @@ function EditModal({ product, allProducts, onClose, onSaved, showToast }: EditMo
               </div>
             )}
           </div>
+
+          <ProductTagsFields
+            productType={form.productType}
+            weddingEvents={form.weddingEvents}
+            onTypeChange={(v) => set("productType", v)}
+            onEventsChange={(v) => set("weddingEvents", v)}
+          />
 
           {/* Price & Stock */}
           <div className="grid grid-cols-2 gap-4">
