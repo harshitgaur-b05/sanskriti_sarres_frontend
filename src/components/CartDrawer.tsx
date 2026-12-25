@@ -1,25 +1,36 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import { useCart } from "@/lib/CartContext";
 
 export default function CartDrawer() {
   const { items, cartOpen, setCartOpen, removeFromCart, updateQty, totalItems, totalPrice } =
     useCart();
 
+  useEffect(() => {
+    if (!cartOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setCartOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [cartOpen, setCartOpen]);
+
   return (
     <>
       {/* Backdrop */}
-      {cartOpen && (
-        <div
-          className="fixed inset-0 bg-black/50 z-40 backdrop-blur-sm"
-          onClick={() => setCartOpen(false)}
-        />
-      )}
+      <div
+        aria-hidden="true"
+        className={`fixed inset-0 bg-black/50 z-[60] transition-opacity duration-200 ease-out ${
+          cartOpen ? "opacity-100" : "opacity-0 pointer-events-none"
+        }`}
+        onClick={() => setCartOpen(false)}
+      />
 
       {/* Drawer */}
       <aside
-        className={`fixed top-0 right-0 h-full w-full max-w-sm bg-surface-container-lowest z-50 shadow-2xl flex flex-col transition-transform duration-300 ease-in-out ${
+        inert={!cartOpen}
+        aria-label="Shopping cart"
+        className={`fixed top-0 right-0 h-full w-full max-w-sm bg-surface-container-lowest z-[70] shadow-2xl flex flex-col transition-transform duration-[400ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${
           cartOpen ? "translate-x-0" : "translate-x-full"
         }`}
       >
@@ -124,10 +135,11 @@ export default function CartDrawer() {
             <Link
               href="/checkout"
               onClick={() => setCartOpen(false)}
-              className="block w-full text-center py-3.5 bg-primary text-on-primary text-xs font-label-md uppercase tracking-widest hover:bg-tertiary-container transition-colors rounded-sm shadow-md"
+              className="press block w-full text-center py-3.5 bg-primary text-on-primary text-xs font-label-md uppercase tracking-widest hover:bg-tertiary-container rounded-sm shadow-md"
             >
               Proceed to Checkout
             </Link>
+            <p className="text-[11px] text-center text-on-surface-variant">Secure UPI, card &amp; net banking payment via Razorpay</p>
           </div>
         )}
       </aside>

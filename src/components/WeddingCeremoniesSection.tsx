@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useId, useRef, useState } from "react";
 
 interface WeddingCeremony {
@@ -256,10 +257,12 @@ export default function WeddingCeremoniesSection() {
                     className="w-full h-full overflow-hidden bg-surface-container"
                     style={{ clipPath: `url(#${clipId})` }}
                   >
-                    <img
+                    <Image
                       src={ceremony.image}
                       alt={ceremony.alt}
-                      loading="lazy"
+                      width={864}
+                      height={1152}
+                      sizes="(min-width: 1024px) 20vw, (min-width: 640px) 40vw, 64vw"
                       className="jharokha-photo w-full h-full object-cover object-top"
                     />
                     {/* Warm bottom contrast scrim for crisp white typography */}

@@ -362,17 +362,22 @@ export default function CheckoutPage() {
                 type="email"
                 required
                 placeholder="Email Address (for order confirmation) *"
+                name="email"
+                autoComplete="email"
                 value={form.email}
                 onChange={(e) => set("email", e.target.value)}
-                className="w-full bg-white border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-rose-800"
+                className="w-full bg-white border border-gray-300 rounded-lg px-4 py-3 text-base md:text-sm focus:outline-none focus:border-rose-800"
               />
               <input
                 type="tel"
                 required
                 placeholder="Mobile / WhatsApp Number (for delivery coordination) *"
+                name="tel"
+                autoComplete="tel"
+                inputMode="tel"
                 value={form.phone}
                 onChange={(e) => set("phone", e.target.value)}
-                className="w-full bg-white border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-rose-800"
+                className="w-full bg-white border border-gray-300 rounded-lg px-4 py-3 text-base md:text-sm focus:outline-none focus:border-rose-800"
               />
             </div>
 
@@ -403,17 +408,21 @@ export default function CheckoutPage() {
               <input
                 type="text"
                 placeholder="First Name (optional)"
+                name="fname"
+                autoComplete="given-name"
                 value={form.firstName}
                 onChange={(e) => set("firstName", e.target.value)}
-                className="bg-white border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-rose-800"
+                className="bg-white border border-gray-300 rounded-lg px-4 py-3 text-base md:text-sm focus:outline-none focus:border-rose-800"
               />
               <input
                 type="text"
                 required
                 placeholder="Last Name *"
+                name="lname"
+                autoComplete="family-name"
                 value={form.lastName}
                 onChange={(e) => set("lastName", e.target.value)}
-                className="bg-white border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-rose-800"
+                className="bg-white border border-gray-300 rounded-lg px-4 py-3 text-base md:text-sm focus:outline-none focus:border-rose-800"
               />
             </div>
 
@@ -421,17 +430,21 @@ export default function CheckoutPage() {
               type="text"
               required
               placeholder="Street Address, House / Flat No. *"
+              name="address1"
+              autoComplete="address-line1"
               value={form.address}
               onChange={(e) => set("address", e.target.value)}
-              className="w-full bg-white border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-rose-800"
+              className="w-full bg-white border border-gray-300 rounded-lg px-4 py-3 text-base md:text-sm focus:outline-none focus:border-rose-800"
             />
 
             <input
               type="text"
               placeholder="Apartment, suite, landmark (optional)"
+              name="address2"
+              autoComplete="address-line2"
               value={form.apartment}
               onChange={(e) => set("apartment", e.target.value)}
-              className="w-full bg-white border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-rose-800"
+              className="w-full bg-white border border-gray-300 rounded-lg px-4 py-3 text-base md:text-sm focus:outline-none focus:border-rose-800"
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -439,11 +452,15 @@ export default function CheckoutPage() {
                 type="text"
                 required
                 placeholder="City *"
+                name="city"
+                autoComplete="address-level2"
                 value={form.city}
                 onChange={(e) => set("city", e.target.value)}
-                className="bg-white border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-rose-800"
+                className="bg-white border border-gray-300 rounded-lg px-4 py-3 text-base md:text-sm focus:outline-none focus:border-rose-800"
               />
               <select
+                name="state"
+                autoComplete="address-level1"
                 value={form.state}
                 onChange={(e) => set("state", e.target.value)}
                 className="bg-white border border-gray-300 rounded-lg px-3 py-3 text-xs focus:outline-none focus:border-rose-800"
@@ -456,9 +473,15 @@ export default function CheckoutPage() {
                 type="text"
                 required
                 placeholder="PIN Code *"
+                name="postal"
+                autoComplete="postal-code"
+                inputMode="numeric"
+                pattern="[1-9][0-9]{5}"
+                title="6-digit PIN code"
+                maxLength={6}
                 value={form.pincode}
                 onChange={(e) => set("pincode", e.target.value)}
-                className="bg-white border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-rose-800"
+                className="bg-white border border-gray-300 rounded-lg px-4 py-3 text-base md:text-sm focus:outline-none focus:border-rose-800"
               />
             </div>
           </div>
@@ -523,7 +546,7 @@ export default function CheckoutPage() {
           <button
             type="submit"
             disabled={status === "processing"}
-            className="w-full py-4 bg-[#8B1E24] hover:bg-[#72181D] text-white font-bold text-sm rounded-xl transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+            className="w-full py-4 bg-[#8B1E24] hover:bg-[#72181D] text-white font-bold text-sm rounded-xl press shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
           >
             {status === "processing" ? (
               <span>Processing Order &amp; Payment...</span>

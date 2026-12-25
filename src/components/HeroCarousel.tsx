@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { getImageProps } from "next/image";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { optimizeImage } from "@/lib/image";
 
@@ -22,129 +23,111 @@ export const DEFAULT_HERO_SLIDE: HeroSlide = {
   targetUrl: "/products",
 };
 
-export default function HeroCarousel({
-  slides = [],
-  images = [],
-  interval = 4000,
-}: HeroCarouselProps) {
-  // Use provided slides or fallback to default banner (website + mobile)
+// Local files go through Next's optimizer; remote ones through their CDN.
+function srcSetFor(url: string, width: number, height: number, cdnWidth: number) {
+  if (!url.startsWith("/")) return optimizeImage(url, cdnWidth);
+  const { props } = getImageProps({ src: url, alt: "", width, height, sizes: "100vw", quality: 60 });
+  return props.srcSet;
+}
+
+export default function HeroCarousel({ slides = [], images = [], interval = 4000 }: HeroCarouselProps) {
   const activeSlides: HeroSlide[] =
     slides.length > 0
       ? slides
       : images.length > 0
-      ? images.map((img) => ({ imageUrl: img, targetUrl: "/products" }))
-      : [DEFAULT_HERO_SLIDE];
+        ? images.map((img) => ({ imageUrl: img, targetUrl: "/products" }))
+        : [DEFAULT_HERO_SLIDE];
 
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [index, setIndex] = useState(0);
+  // Later slides are not downloaded until the first one has had the network to itself.
+  const [armed, setArmed] = useState(false);
   const touchStartX = useRef<number | null>(null);
+  const count = activeSlides.length;
+  const currentIndex = index % count;
 
-  const nextSlide = useCallback(() => {
-    setCurrentIndex((prev) => (prev + 1) % activeSlides.length);
-  }, [activeSlides.length]);
+  const step = useCallback((delta: number) => {
+    setArmed(true);
+    setIndex((prev) => (prev + delta + count) % count);
+  }, [count]);
 
-  const prevSlide = useCallback(() => {
-    setCurrentIndex((prev) => (prev - 1 + activeSlides.length) % activeSlides.length);
-  }, [activeSlides.length]);
-
-  // Auto-scroll effect
   useEffect(() => {
-    if (activeSlides.length <= 1) return;
-    const timer = setInterval(() => {
-      nextSlide();
+    const timer = setTimeout(() => setArmed(true), 2500);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Restarts after every change, so a manual swipe gets a full interval too.
+  useEffect(() => {
+    if (count <= 1 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setTimeout(() => {
+      if (!document.hidden) step(1);
+      else setIndex((prev) => prev + count);
     }, interval);
-    return () => clearInterval(timer);
-  }, [interval, activeSlides.length, nextSlide]);
-
-  // Reset index if slide list changes and index exceeds length
-  useEffect(() => {
-    if (currentIndex >= activeSlides.length) {
-      setCurrentIndex(0);
-    }
-  }, [activeSlides.length, currentIndex]);
-
-  // Touch Swipe Handlers for Mobile
-  const handleTouchStart = (e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0].clientX;
-  };
+    return () => clearTimeout(timer);
+  }, [interval, count, index, step]);
 
   const handleTouchEnd = (e: React.TouchEvent) => {
     if (touchStartX.current === null) return;
-    const touchEndX = e.changedTouches[0].clientX;
-    const diff = touchStartX.current - touchEndX;
-    if (diff > 50) {
-      nextSlide(); // Swiped left
-    } else if (diff < -50) {
-      prevSlide(); // Swiped right
-    }
+    const diff = touchStartX.current - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 50) step(diff > 0 ? 1 : -1);
     touchStartX.current = null;
   };
 
   return (
     <section
       className="relative w-full overflow-hidden bg-black select-none"
-      onTouchStart={handleTouchStart}
+      onTouchStart={(e) => { touchStartX.current = e.touches[0].clientX; }}
       onTouchEnd={handleTouchEnd}
     >
-      {/*
-        Mobile  : aspect-[3/4] — portrait, shows full tall saree images without cutting
-        Tablet  : aspect-[4/3]
-        Desktop : fixed 90vh — cinematic full-screen feel
-      */}
-      {/* 
-        Mobile: auto height so image shows at its natural ratio — nothing ever cropped.
-        Desktop: fixed 92vh cinematic view with object-cover.
-      */}
-      <div className="relative w-full md:h-[92vh] md:min-h-[600px]">
-
+      {/* Ratios match the banner artwork: space is reserved and no text gets cropped. */}
+      <div className="relative w-full aspect-[2/3] md:aspect-[2016/780]">
         {activeSlides.map((slide, idx) => {
+          if (idx > 0 && !armed) return null;
           const isActive = idx === currentIndex;
           const targetUrl = slide.targetUrl || "/products";
-          const isExternal = targetUrl.startsWith("http://") || targetUrl.startsWith("https://");
+          const isExternal = /^https?:\/\//.test(targetUrl);
+          const desktop = srcSetFor(slide.imageUrl, 2016, 780, 1600);
 
           return (
-            <div
-              key={idx}
-              className={`
-                md:absolute md:inset-0 w-full h-full
-                transition-opacity duration-1000 ease-in-out
-                ${isActive ? "opacity-100 z-10 block" : "opacity-0 z-0 hidden md:block md:pointer-events-none"}
-              `}
+            <Link
+              key={slide.imageUrl}
+              href={targetUrl}
+              target={isExternal ? "_blank" : undefined}
+              rel={isExternal ? "noopener noreferrer" : undefined}
+              aria-hidden={!isActive}
+              tabIndex={isActive ? undefined : -1}
+              className={`absolute inset-0 transition-opacity duration-700 ease-out ${
+                isActive ? "opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"
+              }`}
             >
-              <Link
-                href={targetUrl}
-                target={isExternal ? "_blank" : undefined}
-                rel={isExternal ? "noopener noreferrer" : undefined}
-                className="block w-full h-full"
-              >
-                <picture className="block w-full h-full">
-                  {slide.mobileImageUrl && (
-                    <source media="(max-width: 767px)" srcSet={optimizeImage(slide.mobileImageUrl, 900)} />
-                  )}
-                  <img
-                    alt={`Sanskriti Sarees Banner ${idx + 1}`}
-                    src={optimizeImage(slide.imageUrl, 1600)}
-                    {...(idx === 0 ? { fetchPriority: "high" } : { loading: "lazy" })}
-                    decoding="async"
-                    className="w-full h-auto md:h-full md:object-cover md:object-top"
-                  />
-                </picture>
-              </Link>
-            </div>
+              <picture>
+                {slide.mobileImageUrl && (
+                  <source media="(max-width: 767px)" srcSet={srcSetFor(slide.mobileImageUrl, 1024, 1536, 900)} sizes="100vw" />
+                )}
+                <source srcSet={desktop} sizes="100vw" />
+                <img
+                  alt="Sanskriti Sarees Mill collection banner"
+                  src={optimizeImage(slide.imageUrl, 1600)}
+                  fetchPriority={idx === 0 ? "high" : "low"}
+                  className="w-full h-full object-cover object-top"
+                />
+              </picture>
+            </Link>
           );
         })}
 
-        {/* Dots */}
-        {activeSlides.length > 1 && (
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex gap-2">
-            {activeSlides.map((_, idx) => (
+        {count > 1 && (
+          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 flex">
+            {activeSlides.map((slide, idx) => (
               <button
-                key={idx}
-                onClick={(e) => { e.preventDefault(); e.stopPropagation(); setCurrentIndex(idx); }}
-                className={`h-2 rounded-full transition-all duration-300 ${
-                  idx === currentIndex ? "w-6 bg-white" : "w-2 bg-white/50 hover:bg-white/75"
-                }`}
+                key={slide.imageUrl}
+                type="button"
+                onClick={() => { setArmed(true); setIndex(idx); }}
+                className="flex h-6 w-6 items-center justify-center cursor-pointer"
                 aria-label={`Go to slide ${idx + 1}`}
-              />
+                aria-current={idx === currentIndex}
+              >
+                <span className={`h-2 w-2 rounded-full bg-white transition-[transform,opacity] duration-200 ease-out ${idx === currentIndex ? "scale-125 opacity-100" : "opacity-50"}`} />
+              </button>
             ))}
           </div>
         )}

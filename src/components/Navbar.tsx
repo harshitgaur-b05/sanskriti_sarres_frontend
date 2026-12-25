@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { useCart } from "@/lib/CartContext";
@@ -45,7 +46,9 @@ export default function Navbar() {
 
           {/* Logo */}
           <Link href="/" className="flex items-center gap-3 group">
-            <img
+            <Image
+              width={46}
+              height={44}
               src="/logo_sanskriti.webp"
               alt="Sanskriti Sarees Mill Logo"
               className="h-10 md:h-11 w-auto object-contain transition-transform group-hover:scale-105"
@@ -108,7 +111,7 @@ export default function Navbar() {
           >
             <span className="material-symbols-outlined">shopping_bag</span>
             {totalItems > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-primary text-on-primary text-[9px] font-bold rounded-full flex items-center justify-center leading-none shadow-xs">
+              <span key={totalItems} className="badge-pop absolute -top-1.5 -right-1.5 w-4 h-4 bg-primary text-on-primary text-[9px] font-bold rounded-full flex items-center justify-center leading-none shadow-xs">
                 {totalItems > 9 ? "9+" : totalItems}
               </span>
             )}

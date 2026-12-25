@@ -61,7 +61,7 @@ export default function ProductDetailPage() {
   const [error, setError] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
-  const { addToCart, setCartOpen } = useCart();
+  const { items, addToCart, updateQty, setCartOpen } = useCart();
 
   useEffect(() => {
     if (!productId) return;
@@ -97,12 +97,25 @@ export default function ProductDetailPage() {
     setCartOpen(true);
   };
 
+  // Buy Now puts exactly the chosen quantity in the bag, then goes straight to payment.
+  const handleBuyNow = () => {
+    if (!product) return;
+    const pid = product._id || product.id || productId;
+    if (!items.some((item) => item.id === pid)) handleAddToCart();
+    updateQty(pid, quantity);
+    setCartOpen(false);
+    router.push("/checkout");
+  };
+
   if (loading) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center py-20">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-          <span className="font-caption text-xs uppercase tracking-widest text-on-surface-variant">Loading Weave Archive...</span>
+      <div role="status" aria-label="Loading saree" className="max-w-container-max mx-auto w-full px-margin-mobile md:px-margin-desktop py-8 md:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 animate-pulse">
+        <div className="lg:col-span-7 aspect-[3/4] rounded-xl bg-surface-container-high" />
+        <div className="lg:col-span-5 space-y-4">
+          <div className="h-8 w-3/4 rounded bg-surface-container-high" />
+          <div className="h-7 w-1/3 rounded bg-surface-container-high" />
+          <div className="h-28 rounded bg-surface-container" />
+          <div className="h-14 rounded bg-surface-container-high" />
         </div>
       </div>
     );
@@ -129,7 +142,7 @@ export default function ProductDetailPage() {
   const mainImage = gallery[Math.min(activeImage, Math.max(gallery.length - 1, 0))];
 
   return (
-    <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-8 md:py-16">
+    <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pt-8 pb-24 md:py-16">
       <div className="mb-6 flex items-center gap-2 text-xs text-on-surface-variant">
         <Link href="/" className="hover:text-primary transition-colors">Home</Link>
         <span>/</span>
@@ -141,11 +154,13 @@ export default function ProductDetailPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
         {/* Product Image Stage */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="rounded-xl overflow-hidden bg-surface-container border border-outline-variant/30 shadow-lg flex items-center justify-center min-h-[50vh]">
+          <div className="rounded-xl overflow-hidden bg-surface-container border border-outline-variant/30 shadow-lg flex items-center justify-center aspect-[3/4] max-h-[85vh] w-full">
             <img
+              key={mainImage}
+              fetchPriority="high"
               src={optimizeImage(mainImage || "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&q=80&w=1200", 1200)}
               alt={product.name}
-              className="w-full h-auto max-h-[85vh] object-contain"
+              className="swap-in w-full h-full object-contain"
             />
           </div>
           {gallery.length > 1 && (
@@ -175,7 +190,7 @@ export default function ProductDetailPage() {
             <span className={`text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 ${
               isOutOfStock ? "bg-on-surface text-surface" : "bg-primary text-on-primary"
             }`}>
-              {isOutOfStock ? "Sold Out" : `In Vault (${stock} Available)`}
+              {isOutOfStock ? "Sold Out" : "In Stock"}
             </span>
           </div>
         </div>
@@ -209,7 +224,9 @@ export default function ProductDetailPage() {
                 );
               })()}
             </div>
-            <p className="text-xs text-on-surface-variant">(Inclusive of all taxes) · <span className="text-rose-700 font-semibold">{stock <= 3 ? `Only ${stock} left!` : `${stock} in stock`}</span></p>
+            <p className="text-xs text-on-surface-variant">(Inclusive of all taxes){typeof product.stock === "number" && product.stock > 0 && product.stock <= 3 && (
+              <> · <span className="text-rose-700 font-semibold">Only {product.stock} left</span></>
+            )}</p>
 
             {/* Colors Display */}
             {product.colors && product.colors.length > 0 && (
@@ -277,17 +294,33 @@ export default function ProductDetailPage() {
               <button
                 onClick={handleAddToCart}
                 disabled={isOutOfStock}
-                className="flex-1 py-4 bg-primary text-on-primary font-label-md text-xs uppercase tracking-widest rounded-xs hover:bg-tertiary-container active:scale-[0.98] transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed font-bold"
+                className="flex-1 py-4 bg-primary text-on-primary font-label-md text-xs uppercase tracking-widest rounded-xs hover:bg-tertiary-container press shadow-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed font-bold"
               >
                 {isOutOfStock ? "Out of Stock" : "Add to Shopping Bag"}
               </button>
-              <Link
-                href="/checkout"
-                className="py-4 px-6 border border-outline text-on-surface text-center font-label-md text-xs uppercase tracking-widest rounded-xs hover:bg-surface-container active:scale-[0.98] transition-all font-semibold"
-              >
-                Go to Checkout
-              </Link>
+              {!isOutOfStock && (
+                <button
+                  type="button"
+                  onClick={handleBuyNow}
+                  className="press flex-1 py-4 px-6 bg-[#8B1A1A] text-white font-label-md text-xs uppercase tracking-widest rounded-xs hover:bg-[#6B1414] shadow-md font-bold cursor-pointer"
+                >
+                  Buy Now
+                </button>
+              )}
             </div>
+
+            <ul className="grid gap-1.5 text-xs text-on-surface-variant">
+              {[
+                ["verified", "Secure UPI, card & net banking payment via Razorpay"],
+                ["local_shipping", "Delivered in 3–7 business days after dispatch. Courier charge is extra"],
+                ["check_circle", "Replacement or refund for damaged or wrong pieces"],
+              ].map(([icon, text]) => (
+                <li key={icon} className="flex items-start gap-2">
+                  <span className="material-symbols-outlined text-base text-[#8B1A1A]" aria-hidden="true">{icon}</span>
+                  {text}
+                </li>
+              ))}
+            </ul>
 
             {/* Unstitched Disclaimer */}
             <div className="bg-surface-container border border-outline-variant/40 rounded-lg p-3 flex gap-2 items-start mt-4">
@@ -402,9 +435,15 @@ export default function ProductDetailPage() {
           </div>
           <button
             onClick={handleAddToCart}
-            className="flex-1 py-3 bg-primary text-on-primary font-label-md text-[11px] uppercase tracking-widest rounded-sm active:scale-[0.98] transition-transform font-bold"
+            className="press flex-1 py-3 border border-on-surface text-on-surface font-label-md text-[11px] uppercase tracking-widest rounded-sm font-bold"
           >
             Add to Bag
+          </button>
+          <button
+            onClick={handleBuyNow}
+            className="press flex-1 py-3 bg-[#8B1A1A] text-white font-label-md text-[11px] uppercase tracking-widest rounded-sm font-bold"
+          >
+            Buy Now
           </button>
         </div>
       )}

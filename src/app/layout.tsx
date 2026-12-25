@@ -64,7 +64,7 @@ export default function RootLayout({
     <html lang="en" className={`${playfair.variable} ${montserrat.variable} h-full antialiased`}>
       <head>
         <link
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0"
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=block&icon_names=add,add_photo_alternate,arrow_downward,arrow_forward,arrow_upward,auto_awesome,call,chat,check,check_circle,close,cloud_upload,database,delete,delete_sweep,desktop_windows,directions,expand_more,favorite,favorite_border,find_in_page,group,inbox,info,local_shipping,logout,mail,mark_email_read,menu,open_in_new,pending,person_search,receipt_long,refresh,save,search,search_off,shopping_bag,smartphone,store,storefront,support_agent,tune,upload_file,verified,view_carousel,view_list"
           rel="stylesheet"
         />
       </head>

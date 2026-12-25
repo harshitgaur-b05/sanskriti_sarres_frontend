@@ -12,7 +12,7 @@ export function optimizeImage(url?: string, width: number = 1200): string {
     if (url.includes("res.cloudinary.com") && url.includes("/upload/")) {
       // If already has f_auto and q_auto transformations, return as is
       if (url.includes("f_auto") && url.includes("q_auto")) {
-        return url;
+        return url.includes(`w_`) ? url : url.replace("f_auto", `w_${width},c_limit,f_auto`);
       }
       // Inject f_auto (fetch format), q_auto (quality auto), dpr_auto, and width limit
       return url.replace(

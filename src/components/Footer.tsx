@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 
 export default function Footer() {
   return (
@@ -6,7 +7,7 @@ export default function Footer() {
       <div className="max-w-container-max mx-auto grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8">
         <div className="col-span-2 md:col-span-1">
           <div className="flex items-center gap-3 mb-3">
-            <img src="/logo_sanskriti.webp" alt="Sanskriti Sarees Mill Logo" className="h-10 w-auto object-contain" />
+            <Image width={46} height={44} src="/logo_sanskriti.webp" alt="Sanskriti Sarees Mill Logo" className="h-10 w-auto object-contain" />
             <h3 className="font-headline-md text-lg text-on-surface tracking-tight font-bold">Sanskriti Sarees Mill</h3>
           </div>
           <p className="font-body-md text-xs md:text-sm text-on-surface-variant max-w-xs mt-2 leading-relaxed">
