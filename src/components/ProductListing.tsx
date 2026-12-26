@@ -178,7 +178,17 @@ function ProductListing({ initialProducts }: { initialProducts: Product[] }) {
   const colors = SAREE_COLORS.filter((c) => filters.colors.includes(c.name) || colorCount(c.name) > 0);
   const tiers = DISCOUNT_TIERS.filter((t) => filters.discount === t || products.some((p) => discountPercent(p) >= t));
 
+  // A shopper arriving from a homepage tile for something not stocked yet.
+  const stocked = applyFilters([...products], { ...NO_FILTERS, types: filters.types, q: filters.q }).length > 0;
+  const comingSoon =
+    singleEvent && eventCount(singleEvent) === 0
+      ? `${singleEvent} edit`
+      : !stocked && (filters.q || filters.types.length)
+        ? `${filters.q || filters.types[0]} collection`
+        : null;
+
   const chips = [
+    ...(filters.q ? [{ label: filters.q, remove: () => setFilters({ q: "" }) }] : []),
     ...filters.types.map((v) => ({ label: v, remove: () => setFilters({ types: toggle(filters.types, v) }) })),
     ...filters.events.map((v) => ({ label: v, remove: () => setFilters({ events: toggle(filters.events, v) }) })),
     ...filters.categories.map((v) => ({ label: v, remove: () => setFilters({ categories: toggle(filters.categories, v) }) })),
@@ -427,9 +437,9 @@ function ProductListing({ initialProducts }: { initialProducts: Product[] }) {
                   Try Again
                 </button>
               </div>
-            ) : singleEvent && eventCount(singleEvent) === 0 ? (
+            ) : comingSoon ? (
               <div className="text-center py-24">
-                <p className="font-headline-md text-lg text-on-surface mb-2">Our {singleEvent} edit is coming soon</p>
+                <p className="font-headline-md text-lg text-on-surface mb-2">Our {comingSoon} is coming soon</p>
                 <p className="text-sm text-on-surface-variant mb-6">Contact us and we&apos;ll help you choose from our store.</p>
                 <div className="flex flex-wrap justify-center gap-3">
                   <Link href="/contact" className="press px-6 py-3 bg-primary text-on-primary text-xs font-label-md uppercase tracking-widest">

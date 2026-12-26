@@ -49,10 +49,9 @@ export default function AdminLogin({ onLogin, error }: Props) {
               type="text"
               required
               autoComplete="username"
-              placeholder="admin@sanskriti.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3.5 text-sm text-neutral-100 placeholder-neutral-600 focus:outline-none focus:border-amber-500 transition-colors"
+              className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3.5 text-sm text-neutral-100 focus:outline-none focus:border-amber-500 transition-colors"
             />
           </div>
 
@@ -64,10 +63,9 @@ export default function AdminLogin({ onLogin, error }: Props) {
               type="password"
               required
               autoComplete="current-password"
-              placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3.5 text-sm text-neutral-100 placeholder-neutral-600 focus:outline-none focus:border-amber-500 transition-colors"
+              className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3.5 text-sm text-neutral-100 focus:outline-none focus:border-amber-500 transition-colors"
             />
           </div>
 

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import HomePage from "@/components/HomePage";
-import { getProducts } from "@/lib/catalog";
+import { getHomeSections, getProducts } from "@/lib/catalog";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function Page() {
-  return <HomePage initialProducts={await getProducts()} />;
+  const [products, home] = await Promise.all([getProducts(), getHomeSections()]);
+  return <HomePage initialProducts={products} initialHome={home} />;
 }

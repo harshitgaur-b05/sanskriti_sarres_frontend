@@ -7,6 +7,7 @@ import ProductsTab, { Product } from "@/components/admin/AdminTabs/ProductsTab";
 import AddProductTab from "@/components/admin/AdminTabs/AddProductTab";
 import HeroTab from "@/components/admin/AdminTabs/HeroTab";
 import BlogTab, { Blog } from "@/components/admin/AdminTabs/BlogTab";
+import HomeSectionsTab from "@/components/admin/AdminTabs/HomeSectionsTab";
 import OrdersTab, { CustomerOrder } from "@/components/admin/AdminTabs/OrdersTab";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
@@ -51,7 +52,7 @@ export default function AdminPage() {
       setIsAuthenticated(true);
       setLoginError("");
     } else {
-      setLoginError("Invalid credentials. Use admin@sanskriti.com / admin123");
+      setLoginError("Invalid email or password.");
     }
   };
 
@@ -219,6 +220,8 @@ export default function AdminPage() {
             onRefreshHero={fetchHero}
           />
         )}
+
+        {activeTab === "home" && <HomeSectionsTab adminKey={ADMIN_KEY} showToast={showToast} />}
 
         {activeTab === "blogs" && (
           <BlogTab blogs={blogs} onRefresh={fetchBlogs} showToast={showToast} />

@@ -10,6 +10,8 @@ import Reveal from "@/components/Reveal";
 import TrustStrip from "@/components/TrustStrip";
 import HeroCarousel from "@/components/HeroCarousel";
 import WeddingCeremoniesSection from "@/components/WeddingCeremoniesSection";
+import { CategorySection, PromoSection } from "@/components/HomeSections";
+import { withDefaults, withProductPhotos, type HomeSections } from "@/lib/homeSections";
 
 interface Product {
   id: string;
@@ -30,7 +32,14 @@ const DEFAULT_HERO_SLIDE = {
   targetUrl: "/products",
 };
 
-export default function HomePage({ initialProducts }: { initialProducts: Product[] }) {
+export default function HomePage({
+  initialProducts,
+  initialHome,
+}: {
+  initialProducts: Product[];
+  initialHome?: Partial<HomeSections> | null;
+}) {
+  const [home, setHome] = useState(() => withDefaults(initialHome));
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [heroSlides, setHeroSlides] = useState<{ imageUrl: string; mobileImageUrl?: string; targetUrl?: string }[]>([DEFAULT_HERO_SLIDE]);
   const [heroInterval, setHeroInterval] = useState<number>(4000);
@@ -47,6 +56,11 @@ export default function HomePage({ initialProducts }: { initialProducts: Product
       })
       .catch((err) => console.log("Backend offline or error", err))
       .finally(() => setLoading(false));
+
+    fetch(`${BACKEND_URL}/api/admin/home`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => data && setHome(withDefaults(data)))
+      .catch((err) => console.log("Homepage sections error", err));
 
     // Fetch dynamic hero carousel config from MongoDB backend
     fetch(`${BACKEND_URL}/api/admin/hero`)
@@ -92,6 +106,35 @@ export default function HomePage({ initialProducts }: { initialProducts: Product
       <HeroCarousel slides={heroSlides} interval={heroInterval} />
       <TrustStrip />
 
+      <CategorySection categories={withProductPhotos(home.categories, products)} />
+      <PromoSection promos={withProductPhotos(home.promos, products)} />
+
+      {/* Bestsellers Section */}
+      <section className="py-12 md:py-16 lg:py-24 bg-surface-container-low px-margin-mobile md:px-margin-desktop" id="bestsellers">
+        <div className="max-w-container-max mx-auto">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 md:mb-12 text-center md:text-left">
+            <div>
+              <span className="font-label-md text-[10px] md:text-xs uppercase tracking-[0.25em] text-on-surface-variant block mb-2">Curated Releases</span>
+              <h2 className="font-headline-md md:font-headline-lg text-2xl md:text-headline-lg text-on-surface">Top Sellers & New Handlooms</h2>
+            </div>
+            <Link href="/products" className="mt-4 md:mt-0 inline-flex items-center justify-center gap-2 font-label-md text-xs uppercase tracking-widest text-on-surface hover:text-outline transition-colors group">
+              <span>View All Editions</span>
+              <span className="material-symbols-outlined text-base group-hover:translate-x-1 transition-transform">arrow_forward</span>
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
+            {loading
+              ? Array.from({ length: 4 }, (_, i) => <ProductCardSkeleton key={i} />)
+              : displayProducts.map((product, i) => (
+                  <Reveal key={(product as { _id?: string })._id || product.id} delay={(i % 4) * 50}>
+                    <ProductCard product={product} />
+                  </Reveal>
+                ))}
+          </div>
+        </div>
+      </section>
+
       {/* Shop by Price Section */}
       <section className="py-12 md:py-16 lg:py-24 bg-surface px-margin-mobile md:px-margin-desktop" id="shop-by-price">
         <div className="max-w-container-max mx-auto">
@@ -127,32 +170,6 @@ export default function HomePage({ initialProducts }: { initialProducts: Product
               </Link>
               </Reveal>
             ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Bestsellers Section */}
-      <section className="py-12 md:py-16 lg:py-24 bg-surface-container-low px-margin-mobile md:px-margin-desktop" id="bestsellers">
-        <div className="max-w-container-max mx-auto">
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 md:mb-12 text-center md:text-left">
-            <div>
-              <span className="font-label-md text-[10px] md:text-xs uppercase tracking-[0.25em] text-on-surface-variant block mb-2">Curated Releases</span>
-              <h2 className="font-headline-md md:font-headline-lg text-2xl md:text-headline-lg text-on-surface">Top Sellers & New Handlooms</h2>
-            </div>
-            <Link href="/products" className="mt-4 md:mt-0 inline-flex items-center justify-center gap-2 font-label-md text-xs uppercase tracking-widest text-on-surface hover:text-outline transition-colors group">
-              <span>View All Editions</span>
-              <span className="material-symbols-outlined text-base group-hover:translate-x-1 transition-transform">arrow_forward</span>
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
-            {loading
-              ? Array.from({ length: 4 }, (_, i) => <ProductCardSkeleton key={i} />)
-              : displayProducts.map((product, i) => (
-                  <Reveal key={(product as { _id?: string })._id || product.id} delay={(i % 4) * 50}>
-                    <ProductCard product={product} />
-                  </Reveal>
-                ))}
           </div>
         </div>
       </section>

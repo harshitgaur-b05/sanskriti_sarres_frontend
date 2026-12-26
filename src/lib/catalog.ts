@@ -1,4 +1,5 @@
 import { cache } from "react";
+import type { HomeSections } from "./homeSections";
 
 /** Server-side reads of the shop's data, so crawlers get real products in the HTML. */
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
@@ -70,6 +71,16 @@ async function getList<T>(path: string): Promise<T[]> {
 
 export const getProducts = cache(() => getList<CatalogProduct>("/api/products"));
 export const getBlogs = cache(() => getList<BlogPost>("/api/admin/blogs"));
+
+/** Never throws: the homepage has built-in sections to show when this is unavailable. */
+export const getHomeSections = cache(async (): Promise<Partial<HomeSections> | null> => {
+  try {
+    const res = await get("/api/admin/home");
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+});
 
 /** Returns null when the product does not exist; throws when the backend cannot be reached. */
 export const getProduct = cache(async (idOrSlug: string): Promise<CatalogProduct | null> => {
