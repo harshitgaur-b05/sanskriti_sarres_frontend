@@ -30,9 +30,10 @@ export function CategorySection({ categories }: { categories: HomeCategory[] }) 
 export function PromoSection({ promos }: { promos: HomePromo[] }) {
   return (
     <section className="pb-10 md:pb-14 bg-surface px-margin-mobile md:px-margin-desktop" aria-label="Offers and collections">
-      <div className="max-w-container-max mx-auto grid grid-cols-1 md:grid-cols-3 gap-4">
+      {/* Swipes on phones and tablets, one full-width row on wide screens. */}
+      <div className="max-w-container-max mx-auto flex gap-3 md:gap-4 overflow-x-auto snap-x snap-mandatory pb-2 lg:grid lg:grid-cols-4 lg:overflow-visible lg:pb-0">
         {promos.map((promo, i) => (
-          <article key={`${promo.title}-${i}`} className="group flex flex-col overflow-hidden rounded-md bg-surface-container-low">
+          <article key={`${promo.title}-${i}`} className="group flex w-[82%] md:w-[44%] flex-shrink-0 snap-center flex-col overflow-hidden rounded-md bg-surface-container-low lg:w-auto">
             <div className="relative aspect-[4/5] overflow-hidden bg-surface-container">
               <HomeMedia url={promo.mediaUrl} alt={promo.title} width={800} sound />
               {/* Clicking the picture follows the card too; the button below is the keyboard link. */}

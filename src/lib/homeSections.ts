@@ -57,12 +57,21 @@ export const DEFAULT_PROMOS: HomePromo[] = [
     targetUrl: "/products?type=Saree&q=silk",
     mediaUrl: "",
   },
+  {
+    eyebrow: "Gifting",
+    title: "Shop for gifting",
+    text: "Picks for weddings, festivals and family.",
+    buttonLabel: "Shop gifts",
+    targetUrl: "/products?gift=1",
+    mediaUrl: "",
+  },
 ];
 
 /** Anything the admin has not saved yet falls back to the built-in content. */
 export const withDefaults = (saved?: Partial<HomeSections> | null): HomeSections => ({
   categories: saved?.categories?.length ? saved.categories : DEFAULT_CATEGORIES,
-  promos: saved?.promos?.length ? saved.promos : DEFAULT_PROMOS,
+  // Homepages saved when there were three cards get the newer ones added.
+  promos: saved?.promos?.length ? [...saved.promos, ...DEFAULT_PROMOS.slice(saved.promos.length)] : DEFAULT_PROMOS,
 });
 
 export const isVideo = (url: string) => url.includes("/video/upload/") || /\.(mp4|webm|mov)(\?|$)/i.test(url);
@@ -88,7 +97,9 @@ export function withProductPhotos<T extends { mediaUrl: string; targetUrl: strin
   return cards.map((card) => {
     if (card.mediaUrl) return card;
     const filters = filtersFromQuery(card.targetUrl.split("?")[1] ?? "");
-    const photos = applyFilters([...products], filters).flatMap((p) => p.image || []);
+    let photos = applyFilters([...products], filters).flatMap((p) => p.image || []);
+    // Until something is tagged for gifting, that card borrows any product photo.
+    if (!photos.length && filters.gift) photos = products.flatMap((p) => p.image || []);
     const mediaUrl = photos.find((url) => !used.has(url)) ?? photos[0] ?? "";
     used.add(mediaUrl);
     return { ...card, mediaUrl };

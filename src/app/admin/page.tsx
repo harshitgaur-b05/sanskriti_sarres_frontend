@@ -202,6 +202,7 @@ export default function AdminPage() {
 
         {activeTab === "add-product" && (
           <AddProductTab
+            products={products}
             onSuccess={() => {
               fetchProducts();
               setActiveTab("all-products");

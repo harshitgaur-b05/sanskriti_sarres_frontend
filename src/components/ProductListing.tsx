@@ -173,15 +173,18 @@ function ProductListing({ initialProducts }: { initialProducts: Product[] }) {
   const eventCount = (event: string) => products.filter((p) => has(p.weddingEvents ?? [], event)).length;
   // Set when the shopper arrives from a homepage wedding card.
   const singleEvent = filters.events.length === 1 ? filters.events[0] : null;
-  const title = singleEvent ? `${singleEvent} Edit` : types.some((t) => t !== "Saree") ? "Our Collection" : "All Sarees";
+  const title = filters.gift ? "Gifting Edit" : singleEvent ? `${singleEvent} Edit` : types.some((t) => t !== "Saree") ? "Our Collection" : "All Sarees";
   const colorCount = (name: string) => products.filter((p) => p.colors?.some((c) => colorFamilies(c).includes(name))).length;
   const colors = SAREE_COLORS.filter((c) => filters.colors.includes(c.name) || colorCount(c.name) > 0);
   const tiers = DISCOUNT_TIERS.filter((t) => filters.discount === t || products.some((p) => discountPercent(p) >= t));
 
   // A shopper arriving from a homepage tile for something not stocked yet.
   const stocked = applyFilters([...products], { ...NO_FILTERS, types: filters.types, q: filters.q }).length > 0;
+  const giftCount = products.filter((p) => p.isGift).length;
   const comingSoon =
-    singleEvent && eventCount(singleEvent) === 0
+    filters.gift && giftCount === 0
+      ? "gifting edit"
+      : singleEvent && eventCount(singleEvent) === 0
       ? `${singleEvent} edit`
       : !stocked && (filters.q || filters.types.length)
         ? `${filters.q || filters.types[0]} collection`
@@ -191,6 +194,7 @@ function ProductListing({ initialProducts }: { initialProducts: Product[] }) {
     ...(filters.q ? [{ label: filters.q, remove: () => setFilters({ q: "" }) }] : []),
     ...filters.types.map((v) => ({ label: v, remove: () => setFilters({ types: toggle(filters.types, v) }) })),
     ...filters.events.map((v) => ({ label: v, remove: () => setFilters({ events: toggle(filters.events, v) }) })),
+    ...(filters.gift ? [{ label: "Gifting", remove: () => setFilters({ gift: false }) }] : []),
     ...filters.categories.map((v) => ({ label: v, remove: () => setFilters({ categories: toggle(filters.categories, v) }) })),
     ...filters.occasions.map((v) => ({ label: v, remove: () => setFilters({ occasions: toggle(filters.occasions, v) }) })),
     ...filters.colors.map((v) => ({ label: v, remove: () => setFilters({ colors: toggle(filters.colors, v) }) })),
@@ -222,6 +226,12 @@ function ProductListing({ initialProducts }: { initialProducts: Product[] }) {
               onChange={() => setFilters({ types: toggle(filters.types, type) })}
             />
           ))}
+        </FilterSection>
+      )}
+
+      {(giftCount > 0 || filters.gift) && (
+        <FilterSection title="Gifting">
+          <CheckRow label="Good for gifting" count={giftCount} checked={filters.gift} onChange={() => setFilters({ gift: !filters.gift })} />
         </FilterSection>
       )}
 

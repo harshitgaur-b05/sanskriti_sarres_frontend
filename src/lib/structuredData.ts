@@ -1,7 +1,7 @@
 import { blogPath, productPath, type BlogPost, type CatalogProduct } from "./catalog";
 import { colorFamilies } from "./productFilters";
 import { productImages } from "./productImages";
-import { productTypeOf } from "./productTags";
+import { DIMENSION_LABELS, dimensionFields, productTypeOf } from "./productTags";
 import { SITE, SITE_URL, absoluteUrl, clean } from "./site";
 
 const STORE_ID = `${SITE_URL}/#store`;
@@ -61,9 +61,7 @@ export function productSchema(p: CatalogProduct) {
     ["Occasion", p.occasion],
     ["Wedding events", p.weddingEvents?.join(", ")],
     ["Wash care", p.washCare],
-    ["Saree dimension", p.sareeDimension],
-    ["Blouse type", p.blouseType],
-    ["Blouse dimension", p.blouseDimension],
+    ...dimensionFields(productTypeOf(p)).map((k) => [DIMENSION_LABELS[k], p[k]] as [string, string | undefined]),
   ].filter(([, value]) => clean(value));
 
   return {

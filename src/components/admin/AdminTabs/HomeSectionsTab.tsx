@@ -150,11 +150,11 @@ export default function HomeSectionsTab({ adminKey, showToast }: Props) {
     <div className="max-w-4xl space-y-8">
       <div>
         <h2 className="text-2xl font-serif font-bold text-amber-100">Homepage Sections</h2>
-        <p className="text-sm text-neutral-400 mt-1">The category tiles and the three large cards. Changes go live after you press Save.</p>
+        <p className="text-sm text-neutral-400 mt-1">The category tiles and the large cards. Changes go live after you press Save.</p>
       </div>
 
       <section className="space-y-4">
-        <h3 className="text-sm font-semibold text-neutral-200 uppercase tracking-wider">Three large cards (left, centre, right)</h3>
+        <h3 className="text-sm font-semibold text-neutral-200 uppercase tracking-wider">Large cards (left to right)</h3>
         {data.promos.map((promo, i) => (
           <div key={i} className="flex flex-col sm:flex-row gap-4 rounded-xl border border-neutral-800 bg-neutral-900 p-4">
             {media(promo.mediaUrl, (mediaUrl) => update("promos", i, { mediaUrl }))}

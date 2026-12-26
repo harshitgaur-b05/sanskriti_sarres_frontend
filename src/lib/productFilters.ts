@@ -32,6 +32,9 @@ const PRESET_FAMILIES: Record<string, string[]> = {
   "#5C1A1A": ["Maroon"],
   "#1B3A6B": ["Blue"],
   "#006B5E": ["Green"],
+  "#1FB5AD": ["Teal"],
+  "#2E7D32": ["Green"],
+  "#E65100": ["Orange"],
   "#C8960C": ["Gold"],
   "#F5F0E8": ["Cream"],
   "#C89A2A": ["Yellow", "Gold"],
@@ -56,6 +59,7 @@ const WORD_FAMILIES: Record<string, string> = {
   mint: "Green",
   emerald: "Green",
   turquoise: "Teal",
+  firozi: "Teal",
   lavender: "Purple",
   mauve: "Purple",
   magenta: "Pink",
@@ -94,6 +98,7 @@ export interface FilterableProduct {
   occasion?: string;
   productType?: string;
   weddingEvents?: string[];
+  isGift?: boolean;
   colors?: string[];
 }
 
@@ -102,6 +107,7 @@ export interface Filters {
   occasions: string[];
   types: string[];
   events: string[];
+  gift: boolean;
   colors: string[];
   discount: number | null;
   min: number | null;
@@ -116,6 +122,7 @@ export const NO_FILTERS: Filters = {
   occasions: [],
   types: [],
   events: [],
+  gift: false,
   colors: [],
   discount: null,
   min: null,
@@ -160,6 +167,7 @@ export function applyFilters<T extends FilterableProduct>(products: T[], f: Filt
       (!categories.length || categories.includes(normalize(p.category))) &&
       (!occasions.length || occasions.includes(normalize(p.occasion))) &&
       (!types.length || types.includes(normalize(productTypeOf(p)))) &&
+      (!f.gift || Boolean(p.isGift)) &&
       (!events.length || (p.weddingEvents ?? []).some((e) => events.includes(normalize(e)))) &&
       (!f.colors.length || (p.colors ?? []).some((c) => colorFamilies(c).some((x) => f.colors.includes(x)))) &&
       (f.discount === null || discountPercent(p) >= f.discount) &&
@@ -186,6 +194,7 @@ export function filtersFromQuery(query: string): Filters {
     occasions: q.getAll("occasion"),
     types: q.getAll("type"),
     events: q.getAll("event"),
+    gift: q.get("gift") === "1",
     colors: q.getAll("color"),
     discount: number("discount"),
     min: number("min"),
@@ -201,6 +210,7 @@ export function filtersToQuery(f: Filters): string {
   f.occasions.forEach((v) => q.append("occasion", v));
   f.types.forEach((v) => q.append("type", v));
   f.events.forEach((v) => q.append("event", v));
+  if (f.gift) q.set("gift", "1");
   f.colors.forEach((v) => q.append("color", v));
   if (f.discount !== null) q.set("discount", String(f.discount));
   if (f.min !== null) q.set("min", String(f.min));

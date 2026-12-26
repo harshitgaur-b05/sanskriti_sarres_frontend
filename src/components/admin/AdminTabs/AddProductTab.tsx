@@ -3,49 +3,28 @@
 import React, { useState } from "react";
 import ProductImagesField, { MIN_PRODUCT_IMAGES } from "../ProductImagesField";
 import ProductTagsFields from "../ProductTagsFields";
+import {
+  categoryOptions,
+  DEFAULT_SAREE_DIMENSION,
+  DIMENSION_KEYS,
+  DIMENSION_LABELS,
+  dimensionFields,
+  PRESET_COLORS,
+  type DimensionKey,
+} from "@/lib/productTags";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
 
 interface Props {
+  /** Existing products, so categories used before are offered again. */
+  products: { category: string }[];
   onSuccess: () => void;
   showToast: (msg: string, type?: "success" | "error") => void;
 }
 
-const PRESET_CATEGORIES = [
-  "Kanjivaram Silk",
-  "Banarasi Brocade",
-  "Chanderi Cotton",
-  "Organza Sheer",
-  "Tussar Silk",
-  "Bridal Collection",
-  "Bandhani Tie & Dye",
-  "Patan Patola",
-  "Linen Wear",
-  "Paithani",
-  "Other (custom)",
-];
-
-const SAREE_COLORS = [
-  { label: "Ruby Red", hex: "#9B1B30" },
-  { label: "Deep Maroon", hex: "#5C1A1A" },
-  { label: "Royal Blue", hex: "#1B3A6B" },
-  { label: "Peacock Green", hex: "#006B5E" },
-  { label: "Gold", hex: "#C8960C" },
-  { label: "Ivory", hex: "#F5F0E8" },
-  { label: "Mustard", hex: "#C89A2A" },
-  { label: "Rose Pink", hex: "#D4687A" },
-  { label: "Violet", hex: "#6B3FA0" },
-  { label: "Brick Orange", hex: "#C4562A" },
-  { label: "Teal", hex: "#0F7E7E" },
-  { label: "Navy", hex: "#1A237E" },
-  { label: "Beige", hex: "#D4C5A9" },
-  { label: "Black", hex: "#1A1A1A" },
-  { label: "White", hex: "#F8F8F8" },
-];
-
 // Spec fields that are usually the same across a category. We remember the
 // last values used per category and pre-fill them next time.
-const SPEC_KEYS = ["occasion", "washCare", "craft", "sareeDimension", "blouseType", "blouseDimension"] as const;
+const SPEC_KEYS = ["occasion", "washCare", "craft", ...DIMENSION_KEYS] as const;
 type SpecKey = (typeof SPEC_KEYS)[number];
 const DEFAULTS_STORAGE_KEY = "sanskriti_category_defaults_v1";
 
@@ -74,10 +53,14 @@ const emptyForm = {
   occasion: "",
   productType: "Saree",
   weddingEvents: [] as string[],
+  isGift: false,
   washCare: "",
-  sareeDimension: "",
+  sareeDimension: DEFAULT_SAREE_DIMENSION,
   blouseType: "",
   blouseDimension: "",
+  kurtaDimension: "",
+  salwarDimension: "",
+  dupattaDimension: "",
   craft: "",
 };
 
@@ -85,7 +68,7 @@ const inputCls =
   "w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm text-neutral-100 focus:outline-none focus:border-amber-500";
 const labelCls = "block text-xs font-semibold text-neutral-300 uppercase tracking-wider mb-2";
 
-export default function AddProductTab({ onSuccess, showToast }: Props) {
+export default function AddProductTab({ products, onSuccess, showToast }: Props) {
   const [form, setForm] = useState(emptyForm);
   const [showMore, setShowMore] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -123,6 +106,12 @@ export default function AddProductTab({ onSuccess, showToast }: Props) {
       ? form.customCategory.trim() || "Uncategorised"
       : form.category;
 
+  // Include the selected one so it stays listed while the catalogue reloads.
+  const categories = categoryOptions([...products.map((p) => p.category), form.category === "Other (custom)" ? "" : form.category]);
+  const dimensions = dimensionFields(form.productType);
+  // Fields that don't apply to this product type are saved empty.
+  const dimensionValue = (key: DimensionKey) => (dimensions.includes(key) ? form[key].trim() : "");
+
   const submit = async (status: "active" | "draft") => {
     if (!form.name.trim() || !form.price) {
       showToast("Product name and price are required.", "error");
@@ -157,10 +146,9 @@ export default function AddProductTab({ onSuccess, showToast }: Props) {
           occasion: form.occasion,
           productType: form.productType,
           weddingEvents: form.weddingEvents,
+          isGift: form.isGift,
           washCare: form.washCare,
-          sareeDimension: form.sareeDimension,
-          blouseType: form.blouseType,
-          blouseDimension: form.blouseDimension,
+          ...Object.fromEntries(DIMENSION_KEYS.map((k) => [k, dimensionValue(k)])),
           craft: form.craft,
         }),
       });
@@ -180,10 +168,9 @@ export default function AddProductTab({ onSuccess, showToast }: Props) {
         showToast(status === "draft" ? "Saved as draft — publish it from the catalog." : "Product published!");
         // Keep category + specs for fast repeat entry; clear the per-piece fields.
         setForm(
-          applyCategoryDefaults(form.category, {
+          applyCategoryDefaults(finalCategory, {
             ...emptyForm,
-            category: form.category,
-            customCategory: form.customCategory,
+            category: finalCategory,
             productType: form.productType,
             price: form.price,
             originalPrice: form.originalPrice,
@@ -254,7 +241,7 @@ export default function AddProductTab({ onSuccess, showToast }: Props) {
             <div>
               <label className={labelCls}>Category *</label>
               <select value={form.category} onChange={(e) => onCategoryChange(e.target.value)} className={inputCls}>
-                {PRESET_CATEGORIES.map((c) => (
+                {[...categories, "Other (custom)"].map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>
@@ -275,6 +262,8 @@ export default function AddProductTab({ onSuccess, showToast }: Props) {
           <ProductTagsFields
             productType={form.productType}
             weddingEvents={form.weddingEvents}
+            isGift={form.isGift}
+            onGiftChange={(v) => set("isGift", v)}
             onTypeChange={(v) => set("productType", v)}
             onEventsChange={(v) => set("weddingEvents", v)}
           />
@@ -338,9 +327,11 @@ export default function AddProductTab({ onSuccess, showToast }: Props) {
                   {specField("Occasion", "occasion", "e.g. Festive Wear")}
                   {specField("Craft", "craft", "e.g. Woven")}
                   {specField("Wash Care", "washCare", "e.g. Dry Clean")}
-                  {specField("Saree Dimension", "sareeDimension", "e.g. 5.3 m x 1.1 m")}
-                  {specField("Blouse Type", "blouseType", "e.g. Unstitched Blouse Piece")}
-                  {specField("Blouse Dimension", "blouseDimension", "e.g. 70 cm x 1.1 m")}
+                  {dimensions.map((k) => (
+                    <React.Fragment key={k}>
+                      {specField(DIMENSION_LABELS[k], k, k === "blouseType" ? "e.g. Unstitched Blouse Piece" : "e.g. 2.50 m")}
+                    </React.Fragment>
+                  ))}
                   <div>
                     <label className={labelCls}>Custom URL slug</label>
                     <input
@@ -356,7 +347,7 @@ export default function AddProductTab({ onSuccess, showToast }: Props) {
                 <div>
                   <label className={labelCls}>Colours</label>
                   <div className="flex flex-wrap gap-2">
-                    {SAREE_COLORS.map((color) => {
+                    {PRESET_COLORS.map((color) => {
                       const active = form.colors.includes(color.hex);
                       return (
                         <button

@@ -5,14 +5,16 @@ import { PRODUCT_TYPES, WEDDING_EVENTS } from "@/lib/productTags";
 interface Props {
   productType: string;
   weddingEvents: string[];
+  isGift: boolean;
+  onGiftChange: (isGift: boolean) => void;
   onTypeChange: (type: string) => void;
   onEventsChange: (events: string[]) => void;
 }
 
 const labelCls = "block text-xs font-semibold text-neutral-300 uppercase tracking-wider mb-2";
 
-/** Product type and the optional wedding events, used when adding and editing a product. */
-export default function ProductTagsFields({ productType, weddingEvents, onTypeChange, onEventsChange }: Props) {
+/** Product type, the gifting tag and the optional wedding events, used when adding and editing a product. */
+export default function ProductTagsFields({ productType, weddingEvents, isGift, onGiftChange, onTypeChange, onEventsChange }: Props) {
   const types = PRODUCT_TYPES.includes(productType) ? PRODUCT_TYPES : [...PRODUCT_TYPES, productType];
 
   return (
@@ -54,6 +56,11 @@ export default function ProductTagsFields({ productType, weddingEvents, onTypeCh
         </div>
         <p className="text-[10px] text-neutral-500 mt-2">Shows this product under the matching wedding card on the homepage.</p>
       </fieldset>
+
+      <label className="flex items-center gap-3 cursor-pointer md:col-span-2">
+        <input type="checkbox" checked={isGift} onChange={(e) => onGiftChange(e.target.checked)} className="w-4 h-4 accent-amber-500" />
+        <span className="text-sm font-medium text-amber-200">Show in &ldquo;Shop for Gifting&rdquo;</span>
+      </label>
     </div>
   );
 }

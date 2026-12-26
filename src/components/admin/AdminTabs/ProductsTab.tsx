@@ -3,7 +3,14 @@
 import React, { useMemo, useRef, useState } from "react";
 import ProductImagesField, { MIN_PRODUCT_IMAGES } from "../ProductImagesField";
 import ProductTagsFields from "../ProductTagsFields";
-import { productTypeOf } from "@/lib/productTags";
+import {
+  categoryOptions,
+  DIMENSION_KEYS,
+  DIMENSION_LABELS,
+  dimensionFields,
+  PRESET_COLORS,
+  productTypeOf,
+} from "@/lib/productTags";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
 
@@ -27,10 +34,14 @@ export interface Product {
   occasion?: string;
   productType?: string;
   weddingEvents?: string[];
+  isGift?: boolean;
   washCare?: string;
   sareeDimension?: string;
   blouseType?: string;
   blouseDimension?: string;
+  kurtaDimension?: string;
+  salwarDimension?: string;
+  dupattaDimension?: string;
   craft?: string;
 }
 
@@ -52,40 +63,9 @@ interface EditModalProps {
   showToast: (msg: string, type?: "success" | "error") => void;
 }
 
-const PRESET_CATEGORIES = [
-  "Kanjivaram Silk",
-  "Banarasi Brocade",
-  "Chanderi Cotton",
-  "Organza Sheer",
-  "Tussar Silk",
-  "Bridal Collection",
-  "Bandhani Tie & Dye",
-  "Patan Patola",
-  "Linen Wear",
-  "Paithani",
-  "Other",
-];
-
-const SAREE_COLORS = [
-  { label: "Ruby Red", hex: "#9B1B30" },
-  { label: "Deep Maroon", hex: "#5C1A1A" },
-  { label: "Royal Blue", hex: "#1B3A6B" },
-  { label: "Peacock Green", hex: "#006B5E" },
-  { label: "Gold", hex: "#C8960C" },
-  { label: "Ivory", hex: "#F5F0E8" },
-  { label: "Mustard", hex: "#C89A2A" },
-  { label: "Rose Pink", hex: "#D4687A" },
-  { label: "Violet", hex: "#6B3FA0" },
-  { label: "Brick Orange", hex: "#C4562A" },
-  { label: "Teal", hex: "#0F7E7E" },
-  { label: "Navy", hex: "#1A237E" },
-  { label: "Beige", hex: "#D4C5A9" },
-  { label: "Black", hex: "#1A1A1A" },
-  { label: "White", hex: "#F8F8F8" },
-];
-
 function EditModal({ product, allProducts, onClose, onSaved, showToast }: EditModalProps) {
   const getId = (p: Product) => p._id || p.id;
+  const categories = categoryOptions([...allProducts.map((p) => p.category), product.category]);
   const [form, setForm] = useState({
     name: product.name,
     description: product.description,
@@ -93,8 +73,8 @@ function EditModal({ product, allProducts, onClose, onSaved, showToast }: EditMo
     originalPrice: product.originalPrice ? String(product.originalPrice) : "",
     stock: String(product.stock),
     images: product.images?.length ? product.images : product.image ? [product.image] : [],
-    category: PRESET_CATEGORIES.includes(product.category) ? product.category : "Other",
-    customCategory: PRESET_CATEGORIES.includes(product.category) ? "" : product.category,
+    category: categories.find((c) => c.toLowerCase() === product.category?.trim().toLowerCase()) ?? "Other",
+    customCategory: "",
     isBestSeller: product.isBestSeller || false,
     status: (product.status || "active") as string,
     colors: product.colors || [],
@@ -103,10 +83,14 @@ function EditModal({ product, allProducts, onClose, onSaved, showToast }: EditMo
     occasion: product.occasion || "",
     productType: productTypeOf(product),
     weddingEvents: product.weddingEvents || [],
+    isGift: product.isGift || false,
     washCare: product.washCare || "",
     sareeDimension: product.sareeDimension || "",
     blouseType: product.blouseType || "",
     blouseDimension: product.blouseDimension || "",
+    kurtaDimension: product.kurtaDimension || "",
+    salwarDimension: product.salwarDimension || "",
+    dupattaDimension: product.dupattaDimension || "",
     craft: product.craft || "",
   });
 
@@ -162,10 +146,11 @@ function EditModal({ product, allProducts, onClose, onSaved, showToast }: EditMo
           occasion: form.occasion,
           productType: form.productType,
           weddingEvents: form.weddingEvents,
+          isGift: form.isGift,
           washCare: form.washCare,
-          sareeDimension: form.sareeDimension,
-          blouseType: form.blouseType,
-          blouseDimension: form.blouseDimension,
+          ...Object.fromEntries(
+            DIMENSION_KEYS.map((k) => [k, dimensionFields(form.productType).includes(k) ? form[k].trim() : ""])
+          ),
           craft: form.craft,
         }),
       });
@@ -220,7 +205,7 @@ function EditModal({ product, allProducts, onClose, onSaved, showToast }: EditMo
                 onChange={(e) => set("category", e.target.value)}
                 className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-amber-500"
               >
-                {PRESET_CATEGORIES.map((c) => (
+                {[...categories, "Other"].map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
               </select>
@@ -241,6 +226,8 @@ function EditModal({ product, allProducts, onClose, onSaved, showToast }: EditMo
           <ProductTagsFields
             productType={form.productType}
             weddingEvents={form.weddingEvents}
+            isGift={form.isGift}
+            onGiftChange={(v) => set("isGift", v)}
             onTypeChange={(v) => set("productType", v)}
             onEventsChange={(v) => set("weddingEvents", v)}
           />
@@ -324,33 +311,17 @@ function EditModal({ product, allProducts, onClose, onSaved, showToast }: EditMo
                 className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-amber-500"
               />
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-neutral-300 uppercase tracking-wider mb-1.5">Saree Dimension</label>
-              <input
-                value={form.sareeDimension}
-                onChange={(e) => set("sareeDimension", e.target.value)}
-                placeholder="e.g. 5.3 m x 1.1 m"
-                className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-amber-500"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-neutral-300 uppercase tracking-wider mb-1.5">Blouse Type</label>
-              <input
-                value={form.blouseType}
-                onChange={(e) => set("blouseType", e.target.value)}
-                placeholder="e.g. Unstitched Blouse Piece"
-                className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-amber-500"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-neutral-300 uppercase tracking-wider mb-1.5">Blouse Dimension</label>
-              <input
-                value={form.blouseDimension}
-                onChange={(e) => set("blouseDimension", e.target.value)}
-                placeholder="e.g. 70 cm x 1.1 m"
-                className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-amber-500"
-              />
-            </div>
+            {dimensionFields(form.productType).map((k) => (
+              <div key={k}>
+                <label className="block text-xs font-semibold text-neutral-300 uppercase tracking-wider mb-1.5">{DIMENSION_LABELS[k]}</label>
+                <input
+                  value={form[k]}
+                  onChange={(e) => set(k, e.target.value)}
+                  placeholder={k === "blouseType" ? "e.g. Unstitched Blouse Piece" : "e.g. 2.50 m"}
+                  className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-amber-500"
+                />
+              </div>
+            ))}
           </div>
 
           {/* Product photos (minimum 3) */}
@@ -377,7 +348,7 @@ function EditModal({ product, allProducts, onClose, onSaved, showToast }: EditMo
               Available Colors <span className="text-neutral-500 normal-case">(click to toggle)</span>
             </label>
             <div className="flex flex-wrap gap-2">
-              {SAREE_COLORS.map((color) => {
+              {PRESET_COLORS.map((color) => {
                 const active = form.colors.includes(color.hex);
                 return (
                   <button
@@ -439,7 +410,7 @@ function EditModal({ product, allProducts, onClose, onSaved, showToast }: EditMo
 
             {form.colors.length > 0 && (
               <p className="text-[10px] text-neutral-500 mt-2">
-                Selected: {form.colors.map((h) => SAREE_COLORS.find((c) => c.hex === h)?.label || h).join(", ")}
+                Selected: {form.colors.map((h) => PRESET_COLORS.find((c) => c.hex === h)?.label || h).join(", ")}
               </p>
             )}
           </div>

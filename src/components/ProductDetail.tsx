@@ -7,6 +7,7 @@ import { useCart } from "@/lib/CartContext";
 import ProductGallery from "@/components/ProductGallery";
 import type { CatalogProduct } from "@/lib/catalog";
 import { productImages, storedImages } from "@/lib/productImages";
+import { DIMENSION_LABELS, dimensionFields, PRESET_COLORS, productTypeOf } from "@/lib/productTags";
 
 const FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&q=80&w=1200";
@@ -170,13 +171,6 @@ export default function ProductDetail({ productId, initialProduct }: { productId
                 <div className="flex flex-wrap gap-2">
                   {product.colors.map(color => {
                     const isHex = color.startsWith("#");
-                    // Minimal preset map just for the product page display
-                    const presetLabels: Record<string, string> = {
-                      "#9B1B30": "Ruby Red", "#5C1A1A": "Deep Maroon", "#1B3A6B": "Royal Blue", "#006B5E": "Peacock Green",
-                      "#C8960C": "Gold", "#F5F0E8": "Ivory", "#C89A2A": "Mustard", "#D4687A": "Rose Pink",
-                      "#6B3FA0": "Violet", "#C4562A": "Brick Orange", "#0F7E7E": "Teal", "#1A237E": "Navy",
-                      "#D4C5A9": "Beige", "#1A1A1A": "Black", "#F8F8F8": "White"
-                    };
                     return (
                       <div key={color} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-outline-variant bg-surface-container-low shadow-sm">
                         {isHex && (
@@ -186,7 +180,7 @@ export default function ProductDetail({ productId, initialProduct }: { productId
                           />
                         )}
                         <span className="text-xs text-on-surface font-medium">
-                          {isHex ? (presetLabels[color] || "Color") : color}
+                          {isHex ? (PRESET_COLORS.find((c) => c.hex === color)?.label || "Color") : color}
                         </span>
                       </div>
                     );
@@ -310,23 +304,13 @@ export default function ProductDetail({ productId, initialProduct }: { productId
                   <div className="p-3 text-xs text-on-surface font-semibold">{product.craft}</div>
                 </div>
               )}
-              {product.sareeDimension && (
-                <div className="grid grid-cols-2 border-b border-outline-variant/30 last:border-b-0">
-                  <div className="p-3 bg-surface-container-low text-xs text-on-surface-variant font-medium">Saree Dimension</div>
-                  <div className="p-3 text-xs text-on-surface font-semibold">{product.sareeDimension}</div>
-                </div>
-              )}
-              {product.blouseType && (
-                <div className="grid grid-cols-2 border-b border-outline-variant/30 last:border-b-0">
-                  <div className="p-3 bg-surface-container-low text-xs text-on-surface-variant font-medium">Blouse Type</div>
-                  <div className="p-3 text-xs text-on-surface font-semibold">{product.blouseType}</div>
-                </div>
-              )}
-              {product.blouseDimension && (
-                <div className="grid grid-cols-2 border-b border-outline-variant/30 last:border-b-0">
-                  <div className="p-3 bg-surface-container-low text-xs text-on-surface-variant font-medium">Blouse Dimension</div>
-                  <div className="p-3 text-xs text-on-surface font-semibold">{product.blouseDimension}</div>
-                </div>
+              {dimensionFields(productTypeOf(product)).map((k) =>
+                product[k] ? (
+                  <div key={k} className="grid grid-cols-2 border-b border-outline-variant/30 last:border-b-0">
+                    <div className="p-3 bg-surface-container-low text-xs text-on-surface-variant font-medium">{DIMENSION_LABELS[k]}</div>
+                    <div className="p-3 text-xs text-on-surface font-semibold">{product[k]}</div>
+                  </div>
+                ) : null
               )}
             </div>
           </div>

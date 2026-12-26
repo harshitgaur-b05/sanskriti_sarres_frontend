@@ -26,10 +26,14 @@ export interface CatalogProduct {
   occasion?: string;
   productType?: string;
   weddingEvents?: string[];
+  isGift?: boolean;
   washCare?: string;
   sareeDimension?: string;
   blouseType?: string;
   blouseDimension?: string;
+  kurtaDimension?: string;
+  salwarDimension?: string;
+  dupattaDimension?: string;
   craft?: string;
   createdAt?: string;
   updatedAt?: string;
