@@ -920,7 +920,7 @@ export default function ProductsTab({
                         <img
                           src={p.image || "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&q=80&w=800"}
                           alt={p.name}
-                          className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ${isOut ? "grayscale opacity-70" : ""}`}
+                          className={`w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 ${isOut ? "grayscale opacity-70" : ""}`}
                         />
                         <input
                           type="checkbox"

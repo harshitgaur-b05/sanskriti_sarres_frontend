@@ -445,7 +445,7 @@ export default function AddProductTab({ products, onSuccess, showToast }: Props)
           <div className="bg-neutral-900 border border-neutral-800 rounded-2xl overflow-hidden">
             <div className="aspect-[3/4] bg-neutral-950 relative">
               {form.images[0] ? (
-                <img src={form.images[0]} alt="Preview" className="w-full h-full object-cover" />
+                <img src={form.images[0]} alt="Preview" className="w-full h-full object-contain" />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-neutral-600 text-xs">Cover photo appears here</div>
               )}

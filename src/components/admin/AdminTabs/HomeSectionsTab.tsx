@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { withoutGeminiMark } from "@/lib/geminiWatermark";
 import { isVideo, videoSources, withDefaults, type HomeSections } from "@/lib/homeSections";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
@@ -62,7 +63,8 @@ export default function HomeSectionsTab({ adminKey, showToast }: Props) {
       if (!signed.ok) throw new Error("signature refused");
       const { cloudName, apiKey, folder, timestamp, signature } = await signed.json();
       const body = new FormData();
-      Object.entries({ file, api_key: apiKey, folder, timestamp, signature }).forEach(([k, v]) => body.append(k, v as string | Blob));
+      const media = video ? file : await withoutGeminiMark(file);
+      Object.entries({ file: media, api_key: apiKey, folder, timestamp, signature }).forEach(([k, v]) => body.append(k, v as string | Blob));
       const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/${video ? "video" : "image"}/upload`, { method: "POST", body });
       if (!res.ok) throw new Error("upload refused");
       done((await res.json()).secure_url);

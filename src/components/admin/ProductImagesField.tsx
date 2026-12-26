@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
+import { withoutGeminiMark } from "@/lib/geminiWatermark";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
 
@@ -40,7 +41,8 @@ async function compress(file: File, maxSide = 1600, quality = 0.85): Promise<str
 }
 
 async function uploadOne(file: File): Promise<string> {
-  const image = await compress(file);
+  // Cleaned at full size: shrinking first would move and resize the sparkle.
+  const image = await compress(await withoutGeminiMark(file));
   const res = await fetch(`${BACKEND_URL}/api/upload`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -170,7 +172,7 @@ export default function ProductImagesField({ images, onChange, showToast }: Prop
                 i === 0 ? "border-amber-500" : "border-neutral-800"
               } ${dragIndex === i ? "opacity-40" : ""}`}
             >
-              <img src={url} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />
+              <img src={url} alt={`Photo ${i + 1}`} className="w-full h-full object-contain" />
               {i === 0 && (
                 <span className="absolute top-1 left-1 bg-amber-500 text-black text-[9px] font-bold uppercase px-1.5 py-0.5 rounded">
                   Cover

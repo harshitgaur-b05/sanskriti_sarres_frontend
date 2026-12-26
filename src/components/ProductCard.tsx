@@ -41,7 +41,7 @@ export default function ProductCard({ product }: { product: CardProduct }) {
           height={800}
           loading="lazy"
           decoding="async"
-          className="w-full h-full object-cover object-top transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+          className="w-full h-full object-contain transition-transform duration-300 ease-out group-hover:scale-[1.04]"
         />
         {badge && (
           <span className="absolute top-2 left-2 bg-[#8B1A1A] text-white px-2 py-0.5 text-[9px] font-label-md uppercase tracking-wider">
