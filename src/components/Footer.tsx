@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { PHONE_HREF, SITE } from "@/lib/site";
 
 export default function Footer() {
   return (
@@ -14,6 +15,7 @@ export default function Footer() {
             Local saree retail shop based in Shahdara, Delhi. Offering curated traditional, bridal, and festive sarees.
           </p>
           <div className="mt-3 text-xs text-on-surface-variant space-y-1">
+            <p><strong>Phone:</strong> <a href={PHONE_HREF} className="hover:text-primary underline">{SITE.phone}</a></p>
             <p><strong>Official Email:</strong> <a href="mailto:sanskritisareeemail@gmail.com" className="hover:text-primary underline">sanskritisareeemail@gmail.com</a></p>
             <p><strong>Address:</strong> D 663, Main 100 Feet Rd, Chanderlok Colony, Durgapuri Extension, Chanderlok, Shahdara, Delhi, 110093, India</p>
           </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PHONE_HREF, SITE } from "@/lib/site";
 import { useState } from "react";
 
 export default function ContactPage() {
@@ -104,8 +105,9 @@ export default function ContactPage() {
                 sanskritisareeemail@gmail.com
               </a>
             </p>
-            <p className="text-[11px] text-on-surface-variant mt-2 italic">
-              *Direct phone concierge support line will be updated once confirmed by the proprietor.
+            <p className="text-xs text-on-surface mt-2">
+              <strong>Phone:</strong>{" "}
+              <a href={PHONE_HREF} className="text-primary underline">{SITE.phone}</a>
             </p>
           </div>
         </div>

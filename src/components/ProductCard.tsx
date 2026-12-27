@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useCart } from "@/lib/CartContext";
+import Price from "@/components/Price";
+import QuoteButton from "@/components/QuoteButton";
 import { optimizeImage } from "@/lib/image";
 
 const FALLBACK_IMAGE =
@@ -14,6 +16,7 @@ export interface CardProduct {
   slug?: string;
   price: number;
   originalPrice?: number;
+  quoteOnly?: boolean;
   stock?: number;
   image?: string;
   category: string;
@@ -26,8 +29,6 @@ export default function ProductCard({ product }: { product: CardProduct }) {
   const id = (product._id || product.id) as string;
   const href = `/products/${product.slug || id}`;
   const price = Number(product.price);
-  // Only show a discount when the shop has set a real original price.
-  const original = Number(product.originalPrice) > price ? Number(product.originalPrice) : null;
   const soldOut = typeof product.stock === "number" && product.stock <= 0;
   const badge = product.isBestSeller ? "Best Seller" : product.tags?.includes("New Arrival") ? "New" : null;
 
@@ -54,24 +55,24 @@ export default function ProductCard({ product }: { product: CardProduct }) {
         <Link href={href} className="text-xs md:text-sm font-semibold text-on-surface line-clamp-2 leading-snug hover:text-[#8B1A1A] transition-colors">
           {product.name}
         </Link>
-        <div className="flex flex-wrap items-baseline gap-x-1.5 mt-auto pt-1.5">
-          <span className="text-sm font-bold text-on-surface">₹{price.toLocaleString("en-IN")}</span>
-          {original && (
-            <>
-              <span className="text-[11px] text-on-surface-variant line-through">₹{original.toLocaleString("en-IN")}</span>
-              <span className="text-[11px] font-bold text-[#8B1A1A]">{Math.round(((original - price) / original) * 100)}% OFF</span>
-            </>
-          )}
+        <div className="mt-auto pt-1.5">
+          <Price price={price} mrp={product.originalPrice} />
         </div>
-        <button
-          type="button"
-          disabled={soldOut}
-          onClick={() => addToCart({ id, name: product.name, price, image: product.image, category: product.category })}
-          className="press mt-2.5 w-full min-h-11 flex items-center justify-center gap-1.5 rounded-sm bg-[#8B1A1A] text-white text-[10px] font-label-md uppercase tracking-[0.18em] hover:bg-[#6B1414] disabled:bg-outline-variant disabled:cursor-not-allowed cursor-pointer"
-        >
-          <span className="material-symbols-outlined text-sm" aria-hidden="true">shopping_bag</span>
-          {soldOut ? "Sold Out" : "Add to Bag"}
-        </button>
+        {product.quoteOnly && !soldOut ? (
+          <div className="flex mt-2.5">
+            <QuoteButton productId={id} productName={product.name} className="min-h-11 rounded-sm text-[10px] tracking-wider" />
+          </div>
+        ) : (
+          <button
+            type="button"
+            disabled={soldOut}
+            onClick={() => addToCart({ id, name: product.name, price, image: product.image, category: product.category })}
+            className="press mt-2.5 w-full min-h-11 flex items-center justify-center gap-1.5 rounded-sm bg-[#8B1A1A] text-white text-[10px] font-label-md uppercase tracking-[0.18em] hover:bg-[#6B1414] disabled:bg-outline-variant disabled:cursor-not-allowed cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-sm" aria-hidden="true">shopping_bag</span>
+            {soldOut ? "Sold Out" : "Add to Bag"}
+          </button>
+        )}
       </div>
     </article>
   );

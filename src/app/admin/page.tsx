@@ -6,6 +6,7 @@ import AdminSidebar, { AdminTab } from "@/components/admin/AdminSidebar";
 import ProductsTab, { Product } from "@/components/admin/AdminTabs/ProductsTab";
 import AddProductTab from "@/components/admin/AdminTabs/AddProductTab";
 import HeroTab from "@/components/admin/AdminTabs/HeroTab";
+import QuotesTab from "@/components/admin/AdminTabs/QuotesTab";
 import BlogTab, { Blog } from "@/components/admin/AdminTabs/BlogTab";
 import HomeSectionsTab from "@/components/admin/AdminTabs/HomeSectionsTab";
 import OrdersTab, { CustomerOrder } from "@/components/admin/AdminTabs/OrdersTab";
@@ -188,6 +189,8 @@ export default function AdminPage() {
             showToast={showToast}
           />
         )}
+
+        {activeTab === "quotes" && <QuotesTab adminKey={ADMIN_KEY} showToast={showToast} />}
 
         {activeTab === "all-products" && (
           <ProductsTab

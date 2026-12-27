@@ -17,6 +17,7 @@ export async function GET() {
     `> ${SITE.description}`,
     [
       `- Address: ${SITE.street}, ${SITE.city} ${SITE.postalCode}, India`,
+      `- Phone: ${SITE.phone}`,
       `- Email: ${SITE.email}`,
       `- Instagram: ${SITE.instagram}`,
       "- Prices are in Indian rupees (INR). Courier charges are extra.",
@@ -29,7 +30,7 @@ export async function GET() {
           .filter((p) => productTypeOf(p) === type)
           .map((p) => {
             const stock = typeof p.stock === "number" && p.stock <= 0 ? "sold out" : "in stock";
-            return link(p.name, productPath(p), `₹${Number(p.price).toLocaleString("en-IN")}, ${stock}. ${excerpt(p.description, 200)}`);
+            return link(p.name, productPath(p), `${Number(p.price) > 0 ? `₹${Number(p.price).toLocaleString("en-IN")}` : "Price on request"}${p.quoteOnly ? " (call for quote)" : ""}, ${stock}. ${excerpt(p.description, 200)}`);
           }),
       ].join("\n")
     ),

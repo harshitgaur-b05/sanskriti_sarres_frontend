@@ -6,11 +6,14 @@ export const SITE = {
   description:
     "Sanskriti Sarees Mill is a saree and lehenga shop in Shahdara, Delhi. It sells traditional, bridal and festive wear in store and online, with delivery across India.",
   email: "sanskritisareeemail@gmail.com",
+  phone: "+91 80101 52125",
   instagram: "https://www.instagram.com/sanskriti.sareemill/",
   street: "D 663, Main 100 Feet Rd, Chanderlok Colony, Durgapuri Extension, Shahdara",
   city: "Delhi",
   postalCode: "110093",
 };
+
+export const PHONE_HREF = `tel:${SITE.phone.replace(/\s/g, "")}`;
 
 export const absoluteUrl = (path: string) => new URL(path, SITE_URL).toString();
 

@@ -19,6 +19,7 @@ export const storeSchema = {
       logo: absoluteUrl("/logo_sanskriti.webp"),
       image: absoluteUrl("/logo_sanskriti.webp"),
       email: SITE.email,
+      telephone: SITE.phone,
       address: {
         "@type": "PostalAddress",
         streetAddress: SITE.street,
@@ -77,7 +78,7 @@ export function productSchema(p: CatalogProduct) {
     ...(details.length && {
       additionalProperty: details.map(([name, value]) => ({ "@type": "PropertyValue", name, value: clean(value) })),
     }),
-    offers: {
+    ...(Number(p.price) > 0 && { offers: {
       "@type": "Offer",
       url: absoluteUrl(productPath(p)),
       price: Number(p.price),
@@ -85,7 +86,7 @@ export function productSchema(p: CatalogProduct) {
       availability: `https://schema.org/${typeof p.stock === "number" && p.stock <= 0 ? "OutOfStock" : "InStock"}`,
       itemCondition: "https://schema.org/NewCondition",
       seller: { "@id": STORE_ID },
-    },
+    } }),
   };
 }
 

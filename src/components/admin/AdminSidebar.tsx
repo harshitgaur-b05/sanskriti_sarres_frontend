@@ -1,6 +1,6 @@
 "use client";
 
-export type AdminTab = "all-products" | "add-product" | "hero" | "home" | "blogs" | "orders";
+export type AdminTab = "all-products" | "add-product" | "hero" | "home" | "blogs" | "orders" | "quotes";
 
 interface Props {
   activeTab: AdminTab;
@@ -62,6 +62,12 @@ export default function AdminSidebar({
             </svg>,
             "Customer Orders",
             orderCount
+          )}
+
+          {navItem(
+            "quotes",
+            <span aria-hidden="true" className="material-symbols-outlined text-xl text-amber-400">call</span>,
+            "Quote Requests"
           )}
 
           {navItem(

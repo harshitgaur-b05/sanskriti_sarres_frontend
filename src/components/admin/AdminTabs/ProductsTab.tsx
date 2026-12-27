@@ -22,6 +22,7 @@ export interface Product {
   description: string;
   price: number;
   originalPrice?: number;
+  quoteOnly?: boolean;
   stock: number;
   image?: string;
   images?: string[];
@@ -71,6 +72,7 @@ function EditModal({ product, allProducts, onClose, onSaved, showToast }: EditMo
     description: product.description,
     price: String(product.price),
     originalPrice: product.originalPrice ? String(product.originalPrice) : "",
+    quoteOnly: product.quoteOnly || false,
     stock: String(product.stock),
     images: product.images?.length ? product.images : product.image ? [product.image] : [],
     category: categories.find((c) => c.toLowerCase() === product.category?.trim().toLowerCase()) ?? "Other",
@@ -134,6 +136,7 @@ function EditModal({ product, allProducts, onClose, onSaved, showToast }: EditMo
           description: form.description,
           price: Number(form.price),
           originalPrice: form.originalPrice ? Number(form.originalPrice) : undefined,
+          quoteOnly: form.quoteOnly,
           stock: Number(form.stock),
           image: form.images[0],
           images: form.images,
@@ -271,6 +274,11 @@ function EditModal({ product, allProducts, onClose, onSaved, showToast }: EditMo
               />
             </div>
           </div>
+
+          <label className="flex items-center gap-3 cursor-pointer">
+            <input type="checkbox" checked={form.quoteOnly} onChange={(e) => set("quoteOnly", e.target.checked)} className="w-4 h-4 accent-amber-500" />
+            <span className="text-sm text-amber-200">Call for quote, no online payment <span className="text-neutral-500">(price 0 shows &ldquo;Price on request&rdquo;)</span></span>
+          </label>
 
           {/* V1 Specs */}
           <div className="grid grid-cols-2 gap-4 border-t border-neutral-800 pt-5 mt-2">
@@ -954,7 +962,10 @@ export default function ProductsTab({
                         )}
 
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xl font-bold text-amber-400">₹{Number(p.price).toLocaleString("en-IN")}</span>
+                          <span className="text-xl font-bold text-amber-400">
+                            {Number(p.price) > 0 ? `₹${Number(p.price).toLocaleString("en-IN")}` : "On request"}
+                            {p.quoteOnly && <span className="block text-[10px] font-medium text-neutral-400">Quote only</span>}
+                          </span>
 
                           {/* Inline stock stepper */}
                           <div className="flex items-center gap-1">

@@ -42,6 +42,7 @@ const emptyForm = {
   description: "",
   price: "",
   originalPrice: "",
+  quoteOnly: false,
   stock: "1",
   images: [] as string[],
   category: "Kanjivaram Silk",
@@ -113,7 +114,7 @@ export default function AddProductTab({ products, onSuccess, showToast }: Props)
   const dimensionValue = (key: DimensionKey) => (dimensions.includes(key) ? form[key].trim() : "");
 
   const submit = async (status: "active" | "draft") => {
-    if (!form.name.trim() || !form.price) {
+    if (!form.name.trim() || (!form.price && !form.quoteOnly)) {
       showToast("Product name and price are required.", "error");
       return;
     }
@@ -134,6 +135,7 @@ export default function AddProductTab({ products, onSuccess, showToast }: Props)
           description: form.description,
           price: form.price,
           originalPrice: form.originalPrice || undefined,
+          quoteOnly: form.quoteOnly,
           stock: form.stock,
           image: form.images[0],
           images: form.images,
@@ -174,6 +176,7 @@ export default function AddProductTab({ products, onSuccess, showToast }: Props)
             productType: form.productType,
             price: form.price,
             originalPrice: form.originalPrice,
+            quoteOnly: form.quoteOnly,
           })
         );
         onSuccess();
@@ -271,7 +274,7 @@ export default function AddProductTab({ products, onSuccess, showToast }: Props)
           {/* 3. Price + stock */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
-              <label className={labelCls}>Selling Price (₹) *</label>
+              <label className={labelCls}>Selling Price (₹) {form.quoteOnly ? "(optional)" : "*"}</label>
               <input type="number" min={0} placeholder="9999" value={form.price} onChange={(e) => set("price", e.target.value)} className={inputCls} />
             </div>
             <div>
@@ -284,6 +287,11 @@ export default function AddProductTab({ products, onSuccess, showToast }: Props)
               <input type="number" min={0} placeholder="1" value={form.stock} onChange={(e) => set("stock", e.target.value)} className={inputCls} />
             </div>
           </div>
+
+          <label className="flex items-center gap-3 cursor-pointer">
+            <input type="checkbox" checked={form.quoteOnly} onChange={(e) => set("quoteOnly", e.target.checked)} className="w-4 h-4 accent-amber-500" />
+            <span className="text-sm text-amber-200">Call for quote, no online payment <span className="text-neutral-500">(leave price empty to show &ldquo;Price on request&rdquo;)</span></span>
+          </label>
 
           {/* 4. Description */}
           <div>
@@ -463,7 +471,7 @@ export default function AddProductTab({ products, onSuccess, showToast }: Props)
               </h3>
               <div className="flex items-baseline gap-2 mt-2">
                 <span className="text-lg font-bold text-amber-400">
-                  {form.price ? `₹${Number(form.price).toLocaleString("en-IN")}` : "₹—"}
+                  {Number(form.price) > 0 ? `₹${Number(form.price).toLocaleString("en-IN")}` : form.quoteOnly ? "Price on request" : "₹—"}
                 </span>
                 {discount > 0 && (
                   <>

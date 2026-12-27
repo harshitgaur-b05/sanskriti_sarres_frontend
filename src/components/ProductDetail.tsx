@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useCart } from "@/lib/CartContext";
 import ProductGallery from "@/components/ProductGallery";
+import Price from "@/components/Price";
+import QuoteButton from "@/components/QuoteButton";
 import type { CatalogProduct } from "@/lib/catalog";
 import { productImages, storedImages } from "@/lib/productImages";
 import { DIMENSION_LABELS, dimensionFields, PRESET_COLORS, productTypeOf } from "@/lib/productTags";
@@ -101,9 +103,10 @@ export default function ProductDetail({ productId, initialProduct }: { productId
   const stock = typeof product.stock === "number" ? product.stock : 10;
   const isOutOfStock = stock <= 0;
   const gallery = storedImages(product);
+  const quoteOnly = Boolean(product.quoteOnly);
 
   return (
-    <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pt-8 pb-24 md:py-16">
+    <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pt-8 pb-32 md:py-16">
       <div className="mb-6 flex items-center gap-2 text-xs text-on-surface-variant">
         <Link href="/" className="hover:text-primary transition-colors">Home</Link>
         <span>/</span>
@@ -140,27 +143,10 @@ export default function ProductDetail({ productId, initialProduct }: { productId
             <h1 className="font-headline-lg text-2xl md:text-3xl text-on-surface leading-tight mb-3">
               {product.name}
             </h1>
-            <div className="flex flex-wrap items-baseline gap-2 mb-1">
-              <span className="font-headline-md text-xl md:text-2xl font-bold text-on-surface">
-                ₹{Number(product.price).toLocaleString("en-IN")}
-              </span>
-              {(() => {
-                const orig = (product as any).originalPrice && (product as any).originalPrice > product.price
-                  ? (product as any).originalPrice
-                  : null;
-                if (!orig) return null;
-                const disc = Math.round(((orig - product.price) / orig) * 100);
-                return (
-                  <>
-                    <span className="text-sm text-gray-400 line-through">
-                      ₹{Number(orig).toLocaleString("en-IN")}
-                    </span>
-                    <span className="text-sm font-bold text-[#8B1A1A]">{disc}% OFF</span>
-                  </>
-                );
-              })()}
+            <div className="mb-1">
+              <Price price={Number(product.price)} mrp={product.originalPrice} large />
             </div>
-            <p className="text-xs text-on-surface-variant">(Inclusive of all taxes){typeof product.stock === "number" && product.stock > 0 && product.stock <= 3 && (
+            <p className="text-xs text-on-surface-variant">{quoteOnly ? "Call us for your final quote" : "(Inclusive of all taxes)"}{typeof product.stock === "number" && product.stock > 0 && product.stock <= 3 && (
               <> · <span className="text-rose-700 font-semibold">Only {product.stock} left</span></>
             )}</p>
 
@@ -196,7 +182,7 @@ export default function ProductDetail({ productId, initialProduct }: { productId
 
           {/* Quantity Selector & Add to Cart */}
           <div className="space-y-4 pt-2">
-            {!isOutOfStock && (
+            {!isOutOfStock && !quoteOnly && (
               <div className="flex items-center gap-3">
                 <span className="font-label-md text-xs uppercase tracking-wider text-on-surface">Quantity:</span>
                 <div className="flex items-center border border-outline-variant rounded-md overflow-hidden bg-surface-container-low">
@@ -220,6 +206,10 @@ export default function ProductDetail({ productId, initialProduct }: { productId
             )}
 
             <div className="flex flex-col sm:flex-row gap-3">
+              {quoteOnly && !isOutOfStock ? (
+                <QuoteButton productId={product._id || product.id} productName={product.name} className="py-4 text-xs tracking-widest rounded-xs font-bold" />
+              ) : (
+              <>
               <button
                 onClick={handleAddToCart}
                 disabled={isOutOfStock}
@@ -236,11 +226,15 @@ export default function ProductDetail({ productId, initialProduct }: { productId
                   Buy Now
                 </button>
               )}
+              </>
+              )}
             </div>
 
             <ul className="grid gap-1.5 text-xs text-on-surface-variant">
               {[
-                ["verified", "Secure UPI, card & net banking payment via Razorpay"],
+                quoteOnly
+                  ? ["call", "No online payment for this piece. Call us or send the quote form"]
+                  : ["verified", "Secure UPI, card & net banking payment via Razorpay"],
                 ["local_shipping", "Delivered in 3–7 business days after dispatch. Courier charge is extra"],
                 ["check_circle", "Replacement or refund for damaged or wrong pieces"],
               ].map(([icon, text]) => (
@@ -252,10 +246,12 @@ export default function ProductDetail({ productId, initialProduct }: { productId
             </ul>
 
             {/* Unstitched Disclaimer */}
-            <div className="bg-surface-container border border-outline-variant/40 rounded-lg p-3 flex gap-2 items-start mt-4">
-              <span className="material-symbols-outlined text-on-surface-variant text-sm">info</span>
-              <p className="text-on-surface-variant text-[10px] uppercase tracking-wider">Note: Saree comes unstitched. We do not provide stitching, fall, or picot services.</p>
-            </div>
+            {productTypeOf(product) === "Saree" && (
+              <div className="bg-surface-container border border-outline-variant/40 rounded-lg p-3 flex gap-2 items-start mt-4">
+                <span className="material-symbols-outlined text-on-surface-variant text-sm">info</span>
+                <p className="text-on-surface-variant text-[10px] uppercase tracking-wider">Note: Saree comes unstitched. We do not provide stitching, fall, or picot services.</p>
+              </div>
+            )}
           </div>
 
           {/* Product Specifications Table */}
@@ -359,11 +355,15 @@ export default function ProductDetail({ productId, initialProduct }: { productId
 
       {/* Sticky Bottom Add to Cart (Mobile Only) */}
       {!isOutOfStock && (
-        <div className="md:hidden fixed bottom-0 left-0 right-0 bg-surface border-t border-outline-variant/30 p-3 shadow-[0_-4px_10px_rgba(0,0,0,0.05)] z-40 flex items-center justify-between gap-4 pb-safe">
+        <div className={`md:hidden fixed bottom-0 left-0 right-0 bg-surface border-t border-outline-variant/30 p-3 shadow-[0_-4px_10px_rgba(0,0,0,0.05)] z-40 flex gap-x-4 gap-y-2 pb-safe ${quoteOnly ? "flex-col" : "items-center justify-between"}`}>
           <div className="flex flex-col">
-            <span className="text-[9px] uppercase text-on-surface-variant tracking-wider font-semibold">Price</span>
-            <span className="text-sm font-bold text-on-surface">₹{Number(product.price).toLocaleString("en-IN")}</span>
+            {!quoteOnly && <span className="text-[9px] uppercase text-on-surface-variant tracking-wider font-semibold">Price</span>}
+            <Price price={Number(product.price)} mrp={product.originalPrice} />
           </div>
+          {quoteOnly ? (
+            <QuoteButton productId={product._id || product.id} productName={product.name} compact className="py-3 text-[11px] tracking-widest rounded-sm font-bold" />
+          ) : (
+          <>
           <button
             onClick={handleAddToCart}
             className="press flex-1 py-3 border border-on-surface text-on-surface font-label-md text-[11px] uppercase tracking-widest rounded-sm font-bold"
@@ -376,6 +376,8 @@ export default function ProductDetail({ productId, initialProduct }: { productId
           >
             Buy Now
           </button>
+          </>
+          )}
         </div>
       )}
     </div>

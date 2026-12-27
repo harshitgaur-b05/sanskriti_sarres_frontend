@@ -15,6 +15,7 @@ export interface CatalogProduct {
   description: string;
   price: number;
   originalPrice?: number;
+  quoteOnly?: boolean;
   stock?: number;
   image?: string;
   images?: string[];

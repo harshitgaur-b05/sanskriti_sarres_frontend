@@ -94,6 +94,7 @@ export interface FilterableProduct {
   price: number;
   originalPrice?: number;
   category: string;
+  quoteOnly?: boolean;
   craft?: string;
   occasion?: string;
   productType?: string;
@@ -146,7 +147,7 @@ export function uniqueOptions(values: (string | undefined)[]): string[] {
 export function discountPercent(product: { price: number; originalPrice?: number }): number {
   const price = Number(product.price);
   const original = Number(product.originalPrice);
-  return original > price ? Math.round(((original - price) / original) * 100) : 0;
+  return price > 0 && original > price ? Math.round(((original - price) / original) * 100) : 0;
 }
 
 export function applyFilters<T extends FilterableProduct>(products: T[], f: Filters): T[] {
@@ -171,12 +172,15 @@ export function applyFilters<T extends FilterableProduct>(products: T[], f: Filt
       (!events.length || (p.weddingEvents ?? []).some((e) => events.includes(normalize(e)))) &&
       (!f.colors.length || (p.colors ?? []).some((c) => colorFamilies(c).some((x) => f.colors.includes(x)))) &&
       (f.discount === null || discountPercent(p) >= f.discount) &&
+      // Pieces without a shown price match no price range
+      ((min === null && max === null) || price > 0) &&
       (min === null || price >= min) &&
       (max === null || price <= max)
     );
   });
 
-  if (f.sort === "price-asc") result.sort((a, b) => Number(a.price) - Number(b.price));
+  // "Price on request" pieces go last in either direction
+  if (f.sort === "price-asc") result.sort((a, b) => (Number(a.price) || Infinity) - (Number(b.price) || Infinity));
   else if (f.sort === "price-desc") result.sort((a, b) => Number(b.price) - Number(a.price));
   else if (f.sort === "name") result.sort((a, b) => a.name.localeCompare(b.name));
   return result;
