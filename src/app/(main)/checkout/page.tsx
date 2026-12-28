@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useCart } from "@/lib/CartContext";
+import { cart, toItem, track, trackPurchase } from "@/lib/analytics";
 
 // Razorpay global types
 declare global {
@@ -96,6 +97,17 @@ export default function CheckoutPage() {
     totalAmount: number;
   } | null>(null);
 
+  const cartItems = () => items.map((i) => toItem(i, i.quantity));
+
+  // The saved cart loads just after the page, so wait for it, then count one checkout.
+  const checkoutTracked = useRef(false);
+  useEffect(() => {
+    if (checkoutTracked.current || !items.length) return;
+    checkoutTracked.current = true;
+    track("begin_checkout", cart(cartItems()));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items]);
+
   const set = (key: string, val: any) => setForm((p) => ({ ...p, [key]: val }));
 
   // Final amount at checkout (Product amount prepaid; delivery charge discussed and confirmed by owner later)
@@ -131,12 +143,15 @@ export default function CheckoutPage() {
           totalAmount: paidAmount,
         });
         setStatus("success");
+        trackPurchase(orderNum || data.order?.orderNumber || razorpayPaymentId, paidAmount, cartItems());
         clearCart();
       } else {
+        track("payment_failure", { reason: "verification_failed", value: paidAmount, currency: "INR" });
         setErrorMsg("Payment verification could not be confirmed. Please contact support with Payment ID: " + razorpayPaymentId);
         setStatus("failed");
       }
     } catch {
+      track("payment_failure", { reason: "verification_error", value: paidAmount, currency: "INR" });
       setErrorMsg("Error verifying payment with server. Please reach out to sanskritisareeemail@gmail.com.");
       setStatus("failed");
     }
@@ -191,6 +206,7 @@ export default function CheckoutPage() {
 
       if (!orderRes.ok) {
         const err = await orderRes.json().catch(() => ({}));
+        track("form_error", { form_name: "checkout", reason: "request_failed" });
         setErrorMsg(err.message || "Failed to create order on server. Please try again.");
         setStatus("failed");
         return;
@@ -245,13 +261,17 @@ export default function CheckoutPage() {
       // Handle payment failure event
       rzp.on("payment.failed", function (response: any) {
         console.error("Razorpay Payment Failed:", response.error);
+        // The reason code only: the description can contain customer details.
+        track("payment_failure", { reason: response.error?.reason || "unknown", value: finalPayableAmount, currency: "INR" });
         setErrorMsg(`Payment failed: ${response.error?.description || response.error?.reason || "Transaction declined"}`);
         setStatus("failed");
       });
 
+      track("add_payment_info", { ...cart(cartItems()), payment_type: "razorpay" });
       rzp.open();
     } catch (err) {
       console.error(err);
+      track("form_error", { form_name: "checkout", reason: "request_failed" });
       setErrorMsg("Unable to connect to order server. Please check your network or try again later.");
       setStatus("failed");
     }
@@ -341,7 +361,7 @@ export default function CheckoutPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
 
         {/* Left Column — Form Fields */}
-        <form onSubmit={handlePayNow} className="lg:col-span-7 space-y-8 bg-white p-6 md:p-8 rounded-2xl border border-gray-200 shadow-xs">
+        <form data-track-form="checkout" onSubmit={handlePayNow} className="lg:col-span-7 space-y-8 bg-white p-6 md:p-8 rounded-2xl border border-gray-200 shadow-xs">
 
           {/* Disclaimer Banner */}
           <div className="bg-amber-500/10 border border-amber-600/30 rounded-xl p-4 flex gap-3 items-start">

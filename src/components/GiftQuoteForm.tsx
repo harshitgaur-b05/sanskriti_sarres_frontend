@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { track } from "@/lib/analytics";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
 const inputCls = "min-w-0 w-full border border-outline-variant rounded-md bg-white px-3 py-2.5 text-sm text-on-surface";
@@ -23,9 +24,11 @@ export default function GiftQuoteForm() {
       });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message);
       setState("sent");
+      track("generate_lead", { lead_source: "bulk_gifting" });
     } catch (err) {
       setError((err as Error).message || "Could not send your request. Please try again.");
       setState("idle");
+      track("form_error", { form_name: "bulk_gifting", reason: "request_failed" });
     }
   };
 
@@ -36,7 +39,7 @@ export default function GiftQuoteForm() {
       {state === "sent" ? (
         <p role="status" className="text-sm text-on-surface">Thank you. We have your request and will call you with the quote.</p>
       ) : (
-        <form onSubmit={submit} className="grid gap-2 sm:grid-cols-3">
+        <form data-track-form="bulk_gifting" onSubmit={submit} className="grid gap-2 sm:grid-cols-3">
           <input name="quantity" type="number" inputMode="numeric" required min={1} max={10000} step={1} placeholder="How many pieces? *" aria-label="Number of pieces" className={inputCls} />
           <input name="name" required maxLength={80} autoComplete="name" placeholder="Your name *" aria-label="Your name" className={inputCls} />
           <input name="phone" type="tel" required maxLength={20} autoComplete="tel" placeholder="Phone / WhatsApp number *" aria-label="Phone number" className={inputCls} />

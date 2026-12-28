@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useReducer, useState } from "react";
+import { cart, toItem, track } from "@/lib/analytics";
 
 export interface CartItem {
   id: string;           // product _id or id
@@ -12,7 +13,7 @@ export interface CartItem {
 }
 
 type CartAction =
-  | { type: "ADD"; product: Omit<CartItem, "quantity"> }
+  | { type: "ADD"; product: Omit<CartItem, "quantity">; qty: number }
   | { type: "REMOVE"; id: string }
   | { type: "UPDATE_QTY"; id: string; qty: number }
   | { type: "CLEAR" }
@@ -26,10 +27,10 @@ function cartReducer(state: CartItem[], action: CartAction): CartItem[] {
       const existing = state.find((i) => i.id === action.product.id);
       if (existing) {
         return state.map((i) =>
-          i.id === action.product.id ? { ...i, quantity: i.quantity + 1 } : i
+          i.id === action.product.id ? { ...i, quantity: i.quantity + action.qty } : i
         );
       }
-      return [...state, { ...action.product, quantity: 1 }];
+      return [...state, { ...action.product, quantity: action.qty }];
     }
     case "REMOVE":
       return state.filter((i) => i.id !== action.id);
@@ -49,7 +50,7 @@ interface CartContextValue {
   items: CartItem[];
   cartOpen: boolean;
   setCartOpen: (open: boolean) => void;
-  addToCart: (product: Omit<CartItem, "quantity">) => void;
+  addToCart: (product: Omit<CartItem, "quantity">, qty?: number) => void;
   removeFromCart: (id: string) => void;
   updateQty: (id: string, qty: number) => void;
   clearCart: () => void;
@@ -78,12 +79,22 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     if (hydrated) localStorage.setItem("sanskriti_cart", JSON.stringify(items));
   }, [items, hydrated]);
 
-  const addToCart = (product: Omit<CartItem, "quantity">) => {
-    dispatch({ type: "ADD", product });
+  const addToCart = (product: Omit<CartItem, "quantity">, qty = 1) => {
+    dispatch({ type: "ADD", product, qty });
     setCartOpen(true);
+    track("add_to_cart", cart([toItem(product, qty)]));
   };
-  const removeFromCart = (id: string) => dispatch({ type: "REMOVE", id });
-  const updateQty = (id: string, qty: number) => dispatch({ type: "UPDATE_QTY", id, qty });
+  const removeFromCart = (id: string) => {
+    const item = items.find((i) => i.id === id);
+    dispatch({ type: "REMOVE", id });
+    if (item) track("remove_from_cart", cart([toItem(item, item.quantity)]));
+  };
+  const updateQty = (id: string, qty: number) => {
+    const item = items.find((i) => i.id === id);
+    dispatch({ type: "UPDATE_QTY", id, qty });
+    const change = item ? Math.max(0, qty) - item.quantity : 0;
+    if (item && change) track(change > 0 ? "add_to_cart" : "remove_from_cart", cart([toItem(item, Math.abs(change))]));
+  };
   const clearCart = () => dispatch({ type: "CLEAR" });
 
   const totalItems = items.reduce((s, i) => s + i.quantity, 0);

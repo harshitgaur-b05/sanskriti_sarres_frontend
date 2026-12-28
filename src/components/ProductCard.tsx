@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCart } from "@/lib/CartContext";
+import { toItem, track } from "@/lib/analytics";
 import Price from "@/components/Price";
 import QuoteButton from "@/components/QuoteButton";
 import { optimizeImage } from "@/lib/image";
@@ -30,11 +31,12 @@ export default function ProductCard({ product }: { product: CardProduct }) {
   const href = `/products/${product.slug || id}`;
   const price = Number(product.price);
   const soldOut = typeof product.stock === "number" && product.stock <= 0;
+  const select = () => track("select_item", { item_list_name: "Product cards", items: [toItem(product)] });
   const badge = product.isBestSeller ? "Best Seller" : product.tags?.includes("New Arrival") ? "New" : null;
 
   return (
     <article className="group flex flex-col h-full bg-surface-container-lowest rounded-lg overflow-hidden border border-outline-variant/30 shadow-sm transition-shadow duration-200 hover:shadow-lg">
-      <Link href={href} className="relative block aspect-[3/4] overflow-hidden bg-surface-container">
+      <Link href={href} onClick={select} className="relative block aspect-[3/4] overflow-hidden bg-surface-container">
         <img
           src={optimizeImage(product.image || FALLBACK_IMAGE, 600)}
           alt={product.name}
@@ -52,7 +54,7 @@ export default function ProductCard({ product }: { product: CardProduct }) {
       </Link>
 
       <div className="flex flex-col flex-1 p-2.5 md:p-3">
-        <Link href={href} className="text-xs md:text-sm font-semibold text-on-surface line-clamp-2 leading-snug hover:text-[#8B1A1A] transition-colors">
+        <Link href={href} onClick={select} className="text-xs md:text-sm font-semibold text-on-surface line-clamp-2 leading-snug hover:text-[#8B1A1A] transition-colors">
           {product.name}
         </Link>
         <div className="mt-auto pt-1.5">

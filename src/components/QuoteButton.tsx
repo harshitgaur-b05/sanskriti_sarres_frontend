@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import { PHONE_HREF, SITE } from "@/lib/site";
+import { track } from "@/lib/analytics";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
 const inputCls = "w-full border border-outline-variant rounded-md bg-white px-3 py-2.5 text-sm normal-case tracking-normal text-on-surface";
@@ -30,9 +31,11 @@ export default function QuoteButton({ productId, productName, className, compact
       });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message);
       setState("sent");
+      track("generate_lead", { lead_source: "quote", item_id: productId });
     } catch (err) {
       setError((err as Error).message || "Could not send your request. Please try again.");
       setState("idle");
+      track("form_error", { form_name: "quote", reason: "request_failed" });
     }
   };
 
@@ -75,7 +78,7 @@ export default function QuoteButton({ productId, productName, className, compact
         {state === "sent" ? (
           <p role="status" className="text-sm">Thank you. We have your number and will call you with the quote.</p>
         ) : (
-          <form onSubmit={submit} className="space-y-3">
+          <form data-track-form="quote" onSubmit={submit} className="space-y-3">
             <input name="name" required maxLength={80} autoComplete="name" placeholder="Your name *" aria-label="Your name" className={inputCls} />
             <input name="phone" type="tel" required maxLength={20} autoComplete="tel" placeholder="Phone / WhatsApp number *" aria-label="Phone number" className={inputCls} />
             <textarea name="message" rows={3} maxLength={500} placeholder="Colour, size, wedding date…" aria-label="Message" className={inputCls} />

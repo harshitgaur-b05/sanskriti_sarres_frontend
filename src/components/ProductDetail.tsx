@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useCart } from "@/lib/CartContext";
+import { cart, toItem, track } from "@/lib/analytics";
 import ProductGallery from "@/components/ProductGallery";
 import Price from "@/components/Price";
 import QuoteButton from "@/components/QuoteButton";
@@ -45,6 +46,11 @@ export default function ProductDetail({ productId, initialProduct }: { productId
   const { items, addToCart, updateQty, setCartOpen } = useCart();
 
   useEffect(() => {
+    track("view_item", cart([toItem(initialProduct)]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [productId]);
+
+  useEffect(() => {
     // The page can be a few minutes old, so refresh price and stock.
     fetch(`${BACKEND_URL}/api/products/${productId}?t=${Date.now()}`, { cache: 'no-store' })
       .then((res) => {
@@ -63,15 +69,10 @@ export default function ProductDetail({ productId, initialProduct }: { productId
   const handleAddToCart = () => {
     if (!product) return;
     const pid = product._id || product.id || productId;
-    for (let i = 0; i < quantity; i++) {
-      addToCart({
-        id: pid,
-        name: product.name,
-        price: Number(product.price),
-        image: product.image,
-        category: product.category,
-      });
-    }
+    addToCart(
+      { id: pid, name: product.name, price: Number(product.price), image: product.image, category: product.category },
+      quantity,
+    );
     setCartOpen(true);
   };
 

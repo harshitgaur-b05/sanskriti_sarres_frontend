@@ -3,10 +3,17 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { useCart } from "@/lib/CartContext";
+import { cart, toItem, track } from "@/lib/analytics";
 
 export default function CartDrawer() {
   const { items, cartOpen, setCartOpen, removeFromCart, updateQty, totalItems, totalPrice } =
     useCart();
+
+  // Once per opening, not on every quantity change.
+  useEffect(() => {
+    if (cartOpen && items.length) track("view_cart", cart(items.map((i) => toItem(i, i.quantity))));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cartOpen]);
 
   useEffect(() => {
     if (!cartOpen) return;

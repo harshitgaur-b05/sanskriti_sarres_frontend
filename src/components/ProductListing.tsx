@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import GiftQuoteForm from "@/components/GiftQuoteForm";
+import { toItem, track } from "@/lib/analytics";
 import ProductCard, { ProductCardSkeleton, type CardProduct } from "@/components/ProductCard";
 import Reveal from "@/components/Reveal";
 import {
@@ -164,6 +165,16 @@ function ProductListing({ initialProducts }: { initialProducts: Product[] }) {
   }, [drawerOpen]);
 
   const filtered = applyFilters(products, filters);
+
+  // Once when the list appears, and once per new search. Not on every filter click.
+  useEffect(() => {
+    if (status !== "ready") return;
+    if (filters.q) track("search", { search_term: filters.q });
+    if (filtered.length) {
+      track("view_item_list", { item_list_name: "Products", items: filtered.slice(0, 20).map((x) => toItem(x)) });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, filters.q]);
   const has = (list: string[], value: string) => list.some((v) => normalize(v) === normalize(value));
 
   // Only offer options that lead to at least one saree (or are already selected).

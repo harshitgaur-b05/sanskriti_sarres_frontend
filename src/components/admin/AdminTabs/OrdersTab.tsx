@@ -50,6 +50,8 @@ export default function OrdersTab({ orders, loading, onRefresh, showToast }: Pro
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [selectedOrder, setSelectedOrder] = useState<CustomerOrder | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [checkedIds, setCheckedIds] = useState<string[]>([]);
+  const [deleting, setDeleting] = useState(false);
 
   // Compute Metrics
   const paidOrders = orders.filter((o) => o.status === "paid");
@@ -118,6 +120,39 @@ export default function OrdersTab({ orders, loading, onRefresh, showToast }: Pro
 
     return true;
   });
+
+  // Only records currently visible can be bulk-deleted, never ones hidden by a tab or search
+  const checkedOrders = filteredOrders.filter((o) => checkedIds.includes(o._id));
+  const allChecked = filteredOrders.length > 0 && checkedOrders.length === filteredOrders.length;
+
+  const toggleChecked = (id: string) =>
+    setCheckedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+
+  const handleDelete = async (targets: CustomerOrder[]) => {
+    const paidCount = targets.filter((o) => o.status === "paid").length;
+    const label = targets.length === 1 ? targets[0].orderNumber : `${targets.length} records`;
+    const warning = paidCount ? `\n\nWARNING: includes ${paidCount} PAID order(s).` : "";
+    if (!confirm(`Permanently delete ${label}? This cannot be undone.${warning}`)) return;
+
+    setDeleting(true);
+    let failed = 0;
+    for (const o of targets) {
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/orders/${o._id}`, {
+          method: "DELETE",
+          headers: { "x-admin-key": process.env.NEXT_PUBLIC_ADMIN_API_KEY || "sanskriti-admin-2024" },
+        });
+        if (!res.ok) failed++;
+      } catch {
+        failed++;
+      }
+    }
+    setDeleting(false);
+    setCheckedIds([]);
+    if (failed) showToast(`Failed to delete ${failed} of ${targets.length}`, "error");
+    else showToast(`Deleted ${label}`);
+    onRefresh();
+  };
 
   const copyToClipboard = (text: string, label: string) => {
     navigator.clipboard.writeText(text);
@@ -258,6 +293,29 @@ export default function OrdersTab({ orders, loading, onRefresh, showToast }: Pro
         </div>
       </div>
 
+      {/* Bulk Delete Bar */}
+      {!loading && filteredOrders.length > 0 && (
+        <div className="flex items-center justify-between gap-4">
+          <label className="flex items-center gap-2 text-xs text-neutral-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={allChecked}
+              onChange={() => setCheckedIds(allChecked ? [] : filteredOrders.map((o) => o._id))}
+              className="w-4 h-4 accent-amber-500"
+            />
+            Select all shown ({filteredOrders.length})
+          </label>
+          <button
+            onClick={() => handleDelete(checkedOrders)}
+            disabled={deleting || checkedOrders.length === 0}
+            className="px-4 py-2 bg-rose-950 border border-rose-500/40 text-rose-200 hover:bg-rose-900 text-xs font-semibold rounded-xl transition-all flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            <span className="material-symbols-outlined text-sm">delete</span>
+            {deleting ? "Deleting..." : `Delete selected (${checkedOrders.length})`}
+          </button>
+        </div>
+      )}
+
       {/* Customer / Order Cards List */}
       {loading ? (
         <div className="text-center py-20 text-neutral-400 animate-pulse">
@@ -289,6 +347,13 @@ export default function OrdersTab({ orders, loading, onRefresh, showToast }: Pro
                 {/* Top Banner Row */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-800 pb-4">
                   <div className="flex flex-wrap items-center gap-2.5">
+                    <input
+                      type="checkbox"
+                      checked={checkedIds.includes(order._id)}
+                      onChange={() => toggleChecked(order._id)}
+                      aria-label={`Select ${order.orderNumber}`}
+                      className="w-4 h-4 accent-amber-500"
+                    />
                     <span className="font-mono font-bold text-amber-300 text-base">
                       {order.orderNumber || `SAN-${order._id.substring(0, 6)}`}
                     </span>
@@ -471,6 +536,15 @@ export default function OrdersTab({ orders, loading, onRefresh, showToast }: Pro
                   >
                     <span className="material-symbols-outlined text-sm">receipt_long</span>
                     Full Order Details & Receipt
+                  </button>
+
+                  <button
+                    onClick={() => handleDelete([order])}
+                    disabled={deleting}
+                    className="px-4 py-1.5 text-xs bg-rose-950/60 hover:bg-rose-900 text-rose-200 rounded-lg font-medium border border-rose-500/30 transition-all flex items-center justify-center gap-1.5 disabled:opacity-40"
+                  >
+                    <span className="material-symbols-outlined text-sm">delete</span>
+                    Delete
                   </button>
                 </div>
               </div>
