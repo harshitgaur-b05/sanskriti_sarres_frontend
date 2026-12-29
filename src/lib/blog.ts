@@ -3,6 +3,7 @@ export type Block =
   | { type: "paragraph"; html: string }
   | { type: "subheading"; text: string }
   | { type: "list"; ordered: boolean; items: string[] }
+  | { type: "table"; rows: string[][] }
   | { type: "image"; url: string; alt: string; caption?: string; size: "full" | "medium"; width?: number; height?: number };
 
 export interface Section {

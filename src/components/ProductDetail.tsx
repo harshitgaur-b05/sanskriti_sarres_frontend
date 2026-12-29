@@ -10,6 +10,7 @@ import Price from "@/components/Price";
 import QuoteButton from "@/components/QuoteButton";
 import GiftEnquiry from "@/components/GiftEnquiry";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
+import ShopBy from "@/components/ShopBy";
 import { absoluteUrl, whatsappHref } from "@/lib/site";
 import { productPath } from "@/lib/catalog";
 import type { CatalogProduct } from "@/lib/catalog";
@@ -373,6 +374,8 @@ export default function ProductDetail({ productId, initialProduct }: { productId
 
         </div>
       </div>
+
+      <ShopBy />
 
       {/* Sticky Bottom Add to Cart (Mobile Only) */}
       {!isOutOfStock && (

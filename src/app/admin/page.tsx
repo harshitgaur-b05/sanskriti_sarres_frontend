@@ -10,6 +10,7 @@ import HeroTab from "@/components/admin/AdminTabs/HeroTab";
 import QuotesTab from "@/components/admin/AdminTabs/QuotesTab";
 import BlogTab from "@/components/admin/AdminTabs/BlogTab";
 import HomeSectionsTab from "@/components/admin/AdminTabs/HomeSectionsTab";
+import ActivityTab from "@/components/admin/AdminTabs/ActivityTab";
 import OrdersTab, { CustomerOrder } from "@/components/admin/AdminTabs/OrdersTab";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
@@ -177,6 +178,8 @@ export default function AdminPage() {
             showToast={showToast}
           />
         )}
+
+        {activeTab === "activity" && <ActivityTab />}
 
         {activeTab === "quotes" && <QuotesTab showToast={showToast} />}
 

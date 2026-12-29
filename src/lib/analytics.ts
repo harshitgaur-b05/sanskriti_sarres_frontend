@@ -56,10 +56,27 @@ declare global {
   }
 }
 
+const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
+const COUNTED = ["whatsapp_click", "call_click", "form_begin", "form_attempt", "generate_lead"];
+
+/** Counts visits, clicks and forms for the admin panel's Visitor Activity tab. */
+export function countEvent(name: string, form?: string) {
+  const path = window.location.pathname;
+  if (path.startsWith("/admin")) return;
+  // keepalive lets it finish when the click leaves the page
+  fetch(`${BACKEND_URL}/api/events`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, path, form }),
+    keepalive: true,
+  }).catch(() => {});
+}
+
 export function track<N extends keyof Events>(name: N, params: Events[N]) {
   // A tracking problem must never break the page or the checkout.
   try {
     if (typeof window === "undefined" || window.location.pathname.startsWith("/admin")) return;
+    if (COUNTED.includes(name)) countEvent(name, (params as { form_name?: string }).form_name);
     if (!ANALYTICS_LIVE) return console.debug("[analytics]", name, params);
     window.gtag?.("event", name, params);
   } catch {}

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
-import { track, type FormName } from "@/lib/analytics";
+import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
+import { countEvent, track, type FormName } from "@/lib/analytics";
 
 /** Text of a button without its icon names, which are words in the icon font. */
 function label(button: Element) {
@@ -17,6 +18,16 @@ function label(button: Element) {
  * with data-track-form, including ones added later.
  */
 export default function ClickTracking() {
+  const pathname = usePathname();
+  const counted = useRef("");
+
+  // Google Analytics counts page views itself; this counts them for the admin panel
+  useEffect(() => {
+    if (counted.current === pathname) return;
+    counted.current = pathname;
+    countEvent("page_view");
+  }, [pathname]);
+
   useEffect(() => {
     const started = new WeakSet<Element>();
     const formName = (e: Event) =>

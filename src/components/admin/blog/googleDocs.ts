@@ -15,10 +15,11 @@ const META: Record<string, keyof Imported["fields"] | "keyword"> = {
 };
 
 /**
- * Reads the HTML exported from a Google Doc. Only text, bold, italic, underline and links are
- * rebuilt, so nothing else in the pasted HTML can reach the page.
+ * Turns copied or exported HTML (Google Docs, Google Sheets, Word, web pages) into blog blocks. Only
+ * text, bold, italic, underline and links are rebuilt, so nothing else in the source can reach the page.
+ * `have` says which fields the post already has, so pasted text is never dropped in favour of them.
  */
-export function parseGoogleDoc(source: string, cloudName: string): Imported {
+export function parseGoogleDoc(source: string, cloudName: string, have: { title?: string; intro?: string } = {}): Imported {
   const doc = new DOMParser().parseFromString(source, "text/html");
   // Google Docs puts bold and friends in CSS classes rather than tags
   const classes = { b: new Set<string>(), i: new Set<string>(), u: new Set<string>() };
@@ -43,7 +44,9 @@ export function parseGoogleDoc(source: string, cloudName: string): Imported {
     let out = [...node.childNodes].map((c) => inline(c, inLink || Boolean(href))).join("");
     if (!out) return "";
     const has = (kind: keyof typeof classes) => [...node.classList].some((c) => classes[kind].has(c));
-    if (/^(B|STRONG)$/.test(node.tagName) || has("b") || /^(bold|[6-9]00)$/.test(node.style.fontWeight)) out = `<b>${out}</b>`;
+    // Google Docs wraps everything it copies in a <b> that is not bold
+    const plainWeight = /^(normal|[1-5]00)$/.test(node.style.fontWeight);
+    if ((/^(B|STRONG)$/.test(node.tagName) && !plainWeight) || has("b") || /^(bold|[6-9]00)$/.test(node.style.fontWeight)) out = `<b>${out}</b>`;
     if (/^(I|EM)$/.test(node.tagName) || has("i") || node.style.fontStyle === "italic") out = `<i>${out}</i>`;
     if (!inLink && !href && (node.tagName === "U" || has("u") || node.style.textDecoration.includes("underline"))) out = `<u>${out}</u>`;
     return href ? `<a href="${escape(href)}">${out}</a>` : out;
@@ -69,53 +72,96 @@ export function parseGoogleDoc(source: string, cloudName: string): Imported {
     else result.skipped.push(alt ? `${alt} (${url.slice(0, 80)})` : url.slice(0, 80));
   };
 
+  const BLOCKS = "p,h1,h2,h3,h4,h5,h6,ul,ol,table,img,div";
+  // Paragraphs before the first heading become the intro, but only for a whole article on an empty post
+  const useIntro = !have.intro && doc.body.querySelector("h2") !== null;
+  let hasTitle = Boolean(have.title);
+
+  const startSection = (heading: string) => {
+    seenH2 = true;
+    faqMode = /\bfaqs?\b|frequently asked/i.test(heading);
+    section = null;
+    if (!faqMode) result.sections.push((section = { key: uid(), heading, blocks: [] }));
+  };
+
+  const paragraph = (text: string, html: string) => {
+    const meta = text.match(/^([a-z ]+?)\s*:\s*-\s*(.+)$/i);
+    const name = meta?.[1].toLowerCase();
+    if (meta && name === "image") {
+      const [url, alt, caption] = meta[2].split("|").map((s) => s.trim());
+      return image(url, alt, caption);
+    }
+    if (meta && name && META[name]) {
+      const field = META[name];
+      if (field === "keyword") keyword = meta[2];
+      else result.fields[field] = meta[2];
+      return;
+    }
+    if (!text) return;
+    if (faqMode) answer(html);
+    else if (useIntro && !seenH2) intro.push(text);
+    else add({ ...newBlock("paragraph"), html });
+  };
+
   const read = (el: Element) => {
     const tag = el.tagName;
     const text = (el.textContent ?? "").replace(/\s+/g, " ").trim();
     if (tag === "H1" || (tag === "P" && el.classList.contains("title"))) {
-      if (text) result.fields.title = text;
-    } else if (tag === "H2") {
       if (!text) return;
-      seenH2 = true;
-      faqMode = /\bfaqs?\b|frequently asked/i.test(text);
-      section = null;
-      if (!faqMode) result.sections.push((section = { key: uid(), heading: text, blocks: [] }));
-    } else if (tag === "H3") {
+      if (hasTitle) return startSection(text);
+      result.fields.title = text;
+      hasTitle = true;
+    } else if (tag === "H2") {
+      if (text) startSection(text);
+    } else if (/^H[3-6]$/.test(tag)) {
       if (!text) return;
       if (faqMode) result.faqs.push({ key: uid(), question: text, answer: "" });
       else add({ ...newBlock("subheading"), text });
-    } else if (tag === "P") {
-      const meta = text.match(/^([a-z ]+?)\s*:\s*-\s*(.+)$/i);
-      const name = meta?.[1].toLowerCase();
-      if (meta && name === "image") {
-        const [url, alt, caption] = meta[2].split("|").map((s) => s.trim());
-        image(url, alt, caption);
-        return;
-      }
-      if (meta && name && META[name]) {
-        const field = META[name];
-        if (field === "keyword") keyword = meta[2];
-        else result.fields[field] = meta[2];
-        return;
-      }
-      if (text) {
-        if (faqMode) answer(inline(el).trim());
-        else if (!seenH2) intro.push(text);
-        else add({ ...newBlock("paragraph"), html: inline(el).trim() });
-      }
-      el.querySelectorAll("img").forEach((img) => image(img.getAttribute("src") ?? "", img.getAttribute("alt") ?? ""));
     } else if (tag === "UL" || tag === "OL") {
       const items = [...el.querySelectorAll("li")].map((li) => inline(li).trim()).filter(Boolean);
       if (!items.length) return;
       if (faqMode) answer(items.map((i) => `• ${i}`).join("\n"));
       else add({ ...newBlock("list"), ordered: tag === "OL", items: items.join("\n") });
+    } else if (tag === "TABLE") {
+      const rows = [...el.querySelectorAll("tr")].map((tr) => [...tr.querySelectorAll("th,td")].map((cell) => inline(cell).trim()));
+      // Sheets copies the empty cells around the data too
+      const filled = rows.filter((r) => r.some(Boolean));
+      const width = Math.max(0, ...filled.map((r) => r.reduce((last, cell, i) => (cell ? i + 1 : last), 0)));
+      if (width) add({ ...newBlock("table"), rows: filled.map((r) => Array.from({ length: width }, (_, i) => r[i] ?? "")).map((r, n) => (n ? r : r.map((c) => c.replace(/<\/?b>/g, "")))) });
     } else if (tag === "IMG") {
       image(el.getAttribute("src") ?? "", el.getAttribute("alt") ?? "");
+    } else if (tag === "P" || !el.querySelector(BLOCKS)) {
+      paragraph(text, inline(el).trim());
+      el.querySelectorAll("img").forEach((img) => read(img));
     } else {
-      [...el.children].forEach(read);
+      walk(el);
     }
   };
-  [...doc.body.children].forEach(read);
+
+  // Loose words and spans between blocks (a part-paragraph copy) are gathered into one paragraph
+  const walk = (parent: Element) => {
+    let text = "";
+    let html = "";
+    const flush = () => {
+      paragraph(text.replace(/\s+/g, " ").trim(), html.trim());
+      text = html = "";
+    };
+    parent.childNodes.forEach((node) => {
+      const el = node instanceof Element ? node : null;
+      if (el && /^(STYLE|SCRIPT|META|TITLE|LINK)$/.test(el.tagName)) return;
+      if (el && (el.matches(BLOCKS) || el.querySelector(BLOCKS))) {
+        flush();
+        read(el);
+      } else if (el?.tagName === "BR") {
+        flush();
+      } else {
+        text += node.textContent ?? "";
+        html += inline(node);
+      }
+    });
+    flush();
+  };
+  walk(doc.body);
 
   if (intro.length) result.fields.intro = intro.join("\n\n");
   if (keyword && !result.fields.seoTitle) result.fields.seoTitle = keyword;
@@ -123,3 +169,23 @@ export function parseGoogleDoc(source: string, cloudName: string): Imported {
   result.faqs = result.faqs.filter((f) => f.answer);
   return result;
 }
+
+/** Plain text with no formatting: tab-separated lines make a table, other lines make paragraphs. */
+export function textToHtml(text: string) {
+  const lines = text.split(/\r?\n/).filter((l) => l.trim());
+  return lines.length > 1 && lines.every((l) => l.includes("\t"))
+    ? `<table>${lines.map((l) => `<tr>${l.split("\t").map((c) => `<td>${escape(c)}</td>`).join("")}</tr>`).join("")}</table>`
+    : lines.map((l) => `<p>${escape(l)}</p>`).join("");
+}
+
+/** The HTML to convert for a paste: the copied formatting, typed-out HTML code, or plain text. */
+export function clipboardHtml(data: DataTransfer) {
+  const html = data.getData("text/html");
+  const text = data.getData("text/plain");
+  // Someone copying HTML code wants the page it describes, not the code
+  if (/^\s*<(!doctype|html|h[1-6]|p|div|ul|ol|table)\b/i.test(text)) return text;
+  return html || textToHtml(text);
+}
+
+/** Whether a paste is more than a bit of text meant for the box being typed in. */
+export const isArticle = (html: string) => /<(h[1-6]|table|ul|ol)\b/i.test(html) || (html.match(/<p\b/gi)?.length ?? 0) > 1;

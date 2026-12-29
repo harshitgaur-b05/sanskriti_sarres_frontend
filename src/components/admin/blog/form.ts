@@ -1,6 +1,6 @@
 import type { BlogPost, Block } from "@/lib/blog";
 
-export type EditBlock = { key: string; type: Block["type"]; html?: string; text?: string; ordered?: boolean; items?: string; url?: string; alt?: string; caption?: string; size?: "full" | "medium"; width?: number; height?: number };
+export type EditBlock = { key: string; type: Block["type"]; html?: string; text?: string; ordered?: boolean; items?: string; rows?: string[][]; url?: string; alt?: string; caption?: string; size?: "full" | "medium"; width?: number; height?: number };
 export type EditSection = { key: string; heading: string; blocks: EditBlock[] };
 export type EditFaq = { key: string; question: string; answer: string };
 
@@ -32,6 +32,7 @@ export const newBlock = (type: Block["type"]): EditBlock => ({
   ...(type === "paragraph" && { html: "" }),
   ...(type === "subheading" && { text: "" }),
   ...(type === "list" && { ordered: false, items: "" }),
+  ...(type === "table" && { rows: [["", ""], ["", ""]] }),
   ...(type === "image" && { url: "", alt: "", caption: "", size: "full" as const }),
 });
 

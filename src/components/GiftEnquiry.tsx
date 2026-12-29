@@ -17,6 +17,7 @@ export default function GiftEnquiry({ productId, productName, productUrl, classN
     const neededBy = new Date(`${fields.get("neededBy")}T00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
     const message = `Hello, I would like to enquire about ${productName}.\nPieces: ${fields.get("quantity")}\nNeeded by: ${neededBy}\n${productUrl}`;
     track("generate_lead", { lead_source: "bulk_gifting", item_id: productId });
+    track("whatsapp_click", { page_path: window.location.pathname });
     window.open(whatsappHref(message), "_blank", "noopener,noreferrer");
     dialog.current?.close();
   };

@@ -5,11 +5,13 @@ import { adminFetch } from "@/lib/adminApi";
 import type { Block } from "@/lib/blog";
 import type { Product } from "@/components/admin/AdminTabs/ProductsTab";
 import ImageField, { button, input } from "./ImageField";
+import Preview from "./Preview";
 import { emptyForm, newBlock, toForm, toPayload, uid, type BlogForm, type EditBlock, type EditSection } from "./form";
-import { parseGoogleDoc, type Imported } from "./googleDocs";
+import GoogleDocsModal from "./GoogleDocsModal";
+import { clipboardHtml, isArticle, type Imported } from "./googleDocs";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
-const TYPES: [Block["type"], string][] = [["paragraph", "Paragraph"], ["subheading", "Subheading"], ["list", "List"], ["image", "Image"]];
+const TYPES: [Block["type"], string][] = [["paragraph", "Paragraph"], ["subheading", "Subheading"], ["list", "List"], ["table", "Table"], ["image", "Image"]];
 
 function move<T>(list: T[], from: number, by: number) {
   const next = [...list];
@@ -63,24 +65,35 @@ function Insert({ onPick }: { onPick: (type: Block["type"]) => void }) {
   );
 }
 
-function BlockFields({ block, cloudName, onChange }: { block: EditBlock; cloudName: string; onChange: (patch: Partial<EditBlock>) => void }) {
+function BlockFields({ block, cloudName, products, onChange }: { block: EditBlock; cloudName: string; products: Product[]; onChange: (patch: Partial<EditBlock>) => void }) {
   const area = useRef<HTMLTextAreaElement>(null);
-  // Wraps the selected words in a tag
-  const wrap = (open: string, close: string) => {
-    const el = area.current!;
-    const value = block.html ?? "";
-    const { selectionStart: a, selectionEnd: b } = el;
-    onChange({ html: value.slice(0, a) + open + value.slice(a, b) + close + value.slice(b) });
+  const field = block.type === "list" ? "items" : "html";
+  // Wraps the selected words in a tag; with nothing selected, `fallback` is put where the cursor is
+  const wrap = (open: string, close: string, fallback = "") => {
+    const value = block[field] ?? "";
+    const { selectionStart: a, selectionEnd: b } = area.current!;
+    onChange({ [field]: value.slice(0, a) + open + (value.slice(a, b) || fallback) + close + value.slice(b) });
   };
+
+  const toolbar = (
+    <div className="flex flex-wrap gap-1">
+      <button type="button" className={`${button} font-bold`} onClick={() => wrap("<b>", "</b>")}>B</button>
+      <button type="button" className={`${button} italic`} onClick={() => wrap("<i>", "</i>")}>I</button>
+      <button type="button" className={button} onClick={() => { const url = prompt("Link address (https://…)"); if (url) wrap(`<a href="${url.replace(/"/g, "%22")}">`, "</a>"); }}>Link</button>
+      <select value="" aria-label="Link to a product" className={`${button} max-w-56`} onChange={(e) => {
+        const product = products.find((p) => (p._id || p.id) === e.target.value);
+        if (product) wrap(`<a href="/products/${encodeURIComponent(product.slug || e.target.value)}">`, "</a>", product.name);
+      }}>
+        <option value="">Link to a product…</option>
+        {products.map((p) => <option key={p._id || p.id} value={p._id || p.id}>{p.name}</option>)}
+      </select>
+    </div>
+  );
 
   if (block.type === "paragraph") {
     return (
       <div className="space-y-1.5">
-        <div className="flex gap-1">
-          <button type="button" className={`${button} font-bold`} onClick={() => wrap("<b>", "</b>")}>B</button>
-          <button type="button" className={`${button} italic`} onClick={() => wrap("<i>", "</i>")}>I</button>
-          <button type="button" className={button} onClick={() => { const url = prompt("Link address (https://…)"); if (url) wrap(`<a href="${url.replace(/"/g, "%22")}">`, "</a>"); }}>Link</button>
-        </div>
+        {toolbar}
         <textarea ref={area} rows={4} value={block.html} onChange={(e) => onChange({ html: e.target.value })} placeholder="Write a paragraph. Select words to make them bold or a link." aria-label="Paragraph" className={input} />
       </div>
     );
@@ -94,7 +107,33 @@ function BlockFields({ block, cloudName, onChange }: { block: EditBlock; cloudNa
         <label className="flex items-center gap-2 text-xs text-neutral-300">
           <input type="checkbox" checked={block.ordered} onChange={(e) => onChange({ ordered: e.target.checked })} className="accent-amber-500" /> Numbered list
         </label>
-        <textarea rows={4} value={block.items} onChange={(e) => onChange({ items: e.target.value })} placeholder="One item per line" aria-label="List items" className={input} />
+        {toolbar}
+        <textarea ref={area} rows={4} value={block.items} onChange={(e) => onChange({ items: e.target.value })} placeholder="One item per line" aria-label="List items" className={input} />
+      </div>
+    );
+  }
+  if (block.type === "table") {
+    const rows = block.rows ?? [];
+    const columns = rows[0]?.length ?? 0;
+    return (
+      <div className="space-y-2">
+        <div className="overflow-x-auto space-y-1">
+          {rows.map((row, r) => (
+            <div key={r} className="flex gap-1">
+              {row.map((cell, c) => (
+                <input key={c} value={cell} aria-label={`Row ${r + 1}, column ${c + 1}`} className={`${input} min-w-32 ${r === 0 ? "font-semibold" : ""}`}
+                  onChange={(e) => onChange({ rows: rows.map((x, i) => (i === r ? x.map((v, j) => (j === c ? e.target.value : v)) : x)) })} />
+              ))}
+              <button type="button" className={button} aria-label={`Remove row ${r + 1}`} disabled={rows.length === 1} onClick={() => onChange({ rows: rows.filter((_, i) => i !== r) })}>✕</button>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className={button} onClick={() => onChange({ rows: [...rows, Array(columns).fill("")] })}>+ Row</button>
+          <button type="button" className={button} disabled={columns >= 12} onClick={() => onChange({ rows: rows.map((x) => [...x, ""]) })}>+ Column</button>
+          <button type="button" className={button} disabled={columns <= 1} onClick={() => onChange({ rows: rows.map((x) => x.slice(0, -1)) })}>Remove last column</button>
+          <span className="text-xs text-neutral-500">The first row is the heading.</span>
+        </div>
       </div>
     );
   }
@@ -117,44 +156,6 @@ function BlockFields({ block, cloudName, onChange }: { block: EditBlock; cloudNa
   );
 }
 
-function GoogleDocs({ cloudName, onImport, onClose }: { cloudName: string; onImport: (data: Imported) => void; onClose: () => void }) {
-  const [source, setSource] = useState("");
-  const [preview, setPreview] = useState<Imported | null>(null);
-  return (
-    <div className="fixed inset-0 z-[80] bg-black/70 flex items-center justify-center p-4" role="dialog" aria-label="Paste from Google Docs">
-      <div className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-xl bg-neutral-900 border border-neutral-700 p-5 space-y-3">
-        <h4 className="font-semibold text-amber-100">Paste from Google Docs</h4>
-        {preview ? (
-          <div className="space-y-2 text-sm text-neutral-300">
-            {Object.entries(preview.fields).map(([k, v]) => <p key={k}><b className="text-neutral-100">{k}:</b> {v}</p>)}
-            {preview.sections.map((s) => (
-              <div key={s.key} className="border-l-2 border-amber-700 pl-3">
-                <b>{s.heading || "(no heading)"}</b>
-                <p className="text-xs text-neutral-400">{s.blocks.map((b) => b.type).join(", ") || "empty"}</p>
-              </div>
-            ))}
-            {preview.faqs.length > 0 && <p>FAQs: {preview.faqs.map((f) => f.question).join(" · ")}</p>}
-            {preview.skipped.length > 0 && <p className="text-rose-400">Skipped images, add these by hand: {preview.skipped.join("; ")}</p>}
-          </div>
-        ) : (
-          <textarea rows={10} value={source} onChange={(e) => setSource(e.target.value)} placeholder="In Google Docs: File → Download → Web page. Open that file in Notepad, copy everything and paste it here." aria-label="Exported HTML" className={input} />
-        )}
-        <div className="flex gap-2 justify-end">
-          <button type="button" onClick={onClose} className={button}>Cancel</button>
-          {preview ? (
-            <>
-              <button type="button" onClick={() => setPreview(null)} className={button}>Back</button>
-              <button type="button" onClick={() => { onImport(preview); onClose(); }} className={button}>Add to post</button>
-            </>
-          ) : (
-            <button type="button" disabled={!source.trim()} onClick={() => setPreview(parseGoogleDoc(source, cloudName))} className={button}>Preview</button>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default function BlogEditor({ id, products, categories, onClose, onSaved, showToast }: {
   id: string | null;
   products: Product[];
@@ -169,7 +170,9 @@ export default function BlogEditor({ id, products, categories, onClose, onSaved,
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [cloudName, setCloudName] = useState("");
-  const [docs, setDocs] = useState(false);
+  const [preview, setPreview] = useState(false);
+  // null: closed; otherwise what was pasted to open it ("" if opened from the button)
+  const [docs, setDocs] = useState<string | null>(null);
   const dirty = loaded && JSON.stringify(form) !== saved;
 
   useEffect(() => {
@@ -230,17 +233,27 @@ export default function BlogEditor({ id, products, categories, onClose, onSaved,
   const addImport = (data: Imported) =>
     setForm((f) => {
       const fields = Object.fromEntries(Object.entries(data.fields).filter(([k]) => !f[k as keyof BlogForm]));
-      const blank = f.sections.every((s) => !s.heading && s.blocks.every((b) => !b.html && !b.text && !b.items && !b.url));
-      return { ...f, ...fields, sections: [...(blank ? [] : f.sections), ...data.sections], faqs: [...f.faqs, ...data.faqs] };
+      const blank = f.sections.every((s) => !s.heading && s.blocks.every((b) => b.type === "paragraph" && !b.html));
+      return { ...f, ...fields, sections: [...(blank && data.sections.length ? [] : f.sections), ...data.sections], faqs: [...f.faqs, ...data.faqs] };
     });
+
+  // A copied article or table opens the paste popup wherever it is pasted; a few words paste as usual
+  const onPaste = (e: React.ClipboardEvent) => {
+    if (!loaded) return;
+    const source = clipboardHtml(e.clipboardData);
+    if (!isArticle(source)) return;
+    e.preventDefault();
+    setDocs(source);
+  };
 
   return (
     <div className="fixed inset-0 z-[60] bg-black/60 flex justify-end" role="dialog" aria-label={id ? "Edit post" : "New post"}>
-      <form onSubmit={save} className="w-full max-w-3xl h-full flex flex-col bg-neutral-950 border-l border-neutral-800">
+      <form onSubmit={save} onPaste={onPaste} className="w-full max-w-3xl h-full flex flex-col bg-neutral-950 border-l border-neutral-800">
         <div className="flex flex-wrap items-center justify-between gap-2 p-4 border-b border-neutral-800">
           <h3 className="font-serif text-xl text-amber-100">{id ? "Edit post" : "New post"}</h3>
           <div className="flex gap-2">
-            <button type="button" onClick={() => setDocs(true)} disabled={!loaded} className={button}>Paste from Google Docs</button>
+            <button type="button" onClick={() => setDocs("")} disabled={!loaded} className={button}>Paste from Google Docs</button>
+            <button type="button" onClick={() => setPreview(true)} disabled={!loaded} className={button}>Preview</button>
             <button type="button" onClick={close} className={button}>Close</button>
           </div>
         </div>
@@ -288,7 +301,7 @@ export default function BlogEditor({ id, products, categories, onClose, onSaved,
                             <Order i={b} count={section.blocks.length} onMove={(by) => editSection(section.key, (x) => ({ ...x, blocks: move(x.blocks, b, by) }))}
                               onRemove={() => editSection(section.key, (x) => ({ ...x, blocks: x.blocks.filter((y) => y.key !== block.key) }))} />
                           </div>
-                          <BlockFields block={block} cloudName={cloudName} onChange={(patch) => editBlock(section.key, block.key, patch)} />
+                          <BlockFields block={block} cloudName={cloudName} products={products} onChange={(patch) => editBlock(section.key, block.key, patch)} />
                         </div>
                         <Insert onPick={(type) => insert(section.key, b + 1, type)} />
                       </React.Fragment>
@@ -353,7 +366,8 @@ export default function BlogEditor({ id, products, categories, onClose, onSaved,
         </div>
       </form>
       {/* Outside the form, so its buttons never submit the post */}
-      {docs && <GoogleDocs cloudName={cloudName} onImport={addImport} onClose={() => setDocs(false)} />}
+      {docs !== null && <GoogleDocsModal initial={docs} cloudName={cloudName} have={form} onAdd={addImport} onClose={() => setDocs(null)} />}
+      {preview && <Preview form={form} products={products} onClose={() => setPreview(false)} />}
     </div>
   );
 }
