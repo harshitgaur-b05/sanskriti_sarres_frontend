@@ -73,6 +73,12 @@ export default function Navbar() {
               Products
             </Link>
             <Link
+              href="/gifting"
+              className="text-on-surface-variant hover:text-on-surface transition-colors font-medium text-[14px] tracking-wide"
+            >
+              Gifting
+            </Link>
+            <Link
               href="/about"
               className="text-on-surface-variant hover:text-on-surface transition-colors font-medium text-[14px] tracking-wide"
             >
@@ -138,6 +144,13 @@ export default function Navbar() {
           onClick={() => setIsMobileMenuOpen(false)}
         >
           Products
+        </Link>
+        <Link
+          href="/gifting"
+          className="font-label-md text-label-md text-on-surface-variant uppercase tracking-widest hover:text-on-surface transition-colors py-2 border-b border-outline-variant/20 active:scale-[0.98]"
+          onClick={() => setIsMobileMenuOpen(false)}
+        >
+          Gifting
         </Link>
         <Link
           href="/about"

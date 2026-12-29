@@ -5,7 +5,7 @@ import { absoluteUrl } from "@/lib/site";
 
 export const revalidate = 300;
 
-const STATIC_PATHS = ["/about", "/contact", "/faq", "/shipping-policy", "/refund-policy", "/privacy", "/terms"];
+const STATIC_PATHS = ["/gifting", "/about", "/contact", "/faq", "/shipping-policy", "/refund-policy", "/privacy", "/terms"];
 
 const latest = (items: { updatedAt?: string }[]) => items.map((i) => i.updatedAt).filter(Boolean).sort().at(-1);
 

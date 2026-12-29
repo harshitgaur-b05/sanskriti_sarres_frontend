@@ -2,7 +2,7 @@ import Link from "next/link";
 
 const LINKS = [
   ["Lehengas", "/products?type=Lehenga"],
-  ["Gifting", "/products?gift=1"],
+  ["Gifting", "/gifting"],
   ["Under ₹500", "/products?max=500"],
   ["Under ₹800", "/products?max=800"],
 ];
