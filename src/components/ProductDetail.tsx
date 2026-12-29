@@ -8,6 +8,10 @@ import { cart, toItem, track } from "@/lib/analytics";
 import ProductGallery from "@/components/ProductGallery";
 import Price from "@/components/Price";
 import QuoteButton from "@/components/QuoteButton";
+import GiftEnquiry from "@/components/GiftEnquiry";
+import WhatsAppIcon from "@/components/WhatsAppIcon";
+import { absoluteUrl, whatsappHref } from "@/lib/site";
+import { productPath } from "@/lib/catalog";
 import type { CatalogProduct } from "@/lib/catalog";
 import { productImages, storedImages } from "@/lib/productImages";
 import { DIMENSION_LABELS, dimensionFields, PRESET_COLORS, productTypeOf } from "@/lib/productTags";
@@ -105,6 +109,7 @@ export default function ProductDetail({ productId, initialProduct }: { productId
   const isOutOfStock = stock <= 0;
   const gallery = storedImages(product);
   const quoteOnly = Boolean(product.quoteOnly);
+  const enquireCls = "press shimmer-whatsapp flex w-full items-center justify-center gap-2 py-4 font-label-md text-xs uppercase tracking-widest rounded-xs font-bold cursor-pointer";
 
   return (
     <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pt-8 pb-32 md:py-16">
@@ -230,6 +235,21 @@ export default function ProductDetail({ productId, initialProduct }: { productId
               </>
               )}
             </div>
+
+            {/* Gift pieces ask how many and by when first. Other quote-only pieces already have WhatsApp beside "Get a Quote". */}
+            {product.isGift ? (
+              <GiftEnquiry key={productId} productId={product._id || product.id} productName={product.name} productUrl={absoluteUrl(productPath(product))} className={enquireCls} />
+            ) : (!quoteOnly || isOutOfStock) && (
+              <a
+                href={whatsappHref(`Hello, I would like to know more about ${product.name}: ${absoluteUrl(productPath(product))}`)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={enquireCls}
+              >
+                <WhatsAppIcon className="w-4 h-4" />
+                Enquire on WhatsApp
+              </a>
+            )}
 
             <ul className="grid gap-1.5 text-xs text-on-surface-variant">
               {[

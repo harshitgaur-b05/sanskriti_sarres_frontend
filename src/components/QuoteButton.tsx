@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { PHONE_HREF, SITE } from "@/lib/site";
+import { PHONE_HREF, whatsappHref } from "@/lib/site";
 import { track } from "@/lib/analytics";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
@@ -15,8 +15,7 @@ export default function QuoteButton({ productId, productName, className, compact
   const button = "press flex items-center justify-center gap-1.5 text-center font-label-md uppercase cursor-pointer";
   const call = `${button} border border-[#8B1A1A] text-[#8B1A1A]`;
   const chat = `${button} border border-[#0F7A3E] text-[#0F7A3E]`;
-  // wa.me wants the number as digits only
-  const whatsapp = `https://wa.me/${SITE.phone.replace(/\D/g, "")}?text=${encodeURIComponent(`Hello, I would like a quote for ${productName}.`)}`;
+  const whatsapp = whatsappHref(`Hello, I would like a quote for ${productName}.`);
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();

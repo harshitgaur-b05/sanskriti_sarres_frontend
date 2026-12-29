@@ -15,6 +15,9 @@ export const SITE = {
 
 export const PHONE_HREF = `tel:${SITE.phone.replace(/\s/g, "")}`;
 
+/** A chat with the shop, with the first message filled in. wa.me wants the number as digits only. */
+export const whatsappHref = (text: string) => `https://wa.me/${SITE.phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
+
 export const absoluteUrl = (path: string) => new URL(path, SITE_URL).toString();
 
 export const clean = (text?: string) => (text ?? "").replace(/\s+/g, " ").trim();

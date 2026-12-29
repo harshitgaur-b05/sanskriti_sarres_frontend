@@ -4,6 +4,7 @@ import { CartProvider } from "@/lib/CartContext";
 import CartDrawer from "@/components/CartDrawer";
 import ClickTracking from "@/components/ClickTracking";
 import JsonLd from "@/components/JsonLd";
+import WhatsAppFloat from "@/components/WhatsAppFloat";
 import { storeSchema } from "@/lib/structuredData";
 
 export default function MainLayout({ children }: { children: React.ReactNode }) {
@@ -14,6 +15,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
       <ClickTracking />
       <main className="flex-1 flex flex-col pt-20">{children}</main>
       <Footer />
+      <WhatsAppFloat />
       <JsonLd data={storeSchema} />
     </CartProvider>
   );

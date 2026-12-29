@@ -3,7 +3,6 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import GiftQuoteForm from "@/components/GiftQuoteForm";
 import { toItem, track } from "@/lib/analytics";
 import ProductCard, { ProductCardSkeleton, type CardProduct } from "@/components/ProductCard";
 import Reveal from "@/components/Reveal";
@@ -445,7 +444,6 @@ function ProductListing({ initialProducts }: { initialProducts: Product[] }) {
           </aside>
 
           <div className="flex-1 min-w-0">
-            {filters.gift && <GiftQuoteForm />}
             {status === "loading" ? (
               <ProductGridSkeleton />
             ) : status === "error" ? (
