@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { adminFetch } from "@/lib/adminApi";
+import { withoutGeminiMark } from "@/lib/geminiWatermark";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
 export const input = "w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-amber-500";
@@ -73,11 +74,13 @@ export default function ImageField({ url, cloudName, onChange }: { url: string; 
   const [broken, setBroken] = useState("");
   const wrongHost = url && cloudName && !url.startsWith(`https://res.cloudinary.com/${cloudName}/image/upload/`);
 
-  const upload = async (file: File) => {
+  const upload = async (original: File) => {
     setError("");
-    if (file.size > 4 * 1024 * 1024) return setError("Images must be 4 MB or smaller.");
     setBusy(true);
     try {
+      // The same Gemini sparkle removal as product photos
+      const file = await withoutGeminiMark(original);
+      if (file.size > 4 * 1024 * 1024) throw new Error("Images must be 4 MB or smaller.");
       const body = new FormData();
       body.append("image", file);
       const res = await adminFetch(`${BACKEND_URL}/api/admin/upload`, { method: "POST", body });
