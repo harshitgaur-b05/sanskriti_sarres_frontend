@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { PHONE_HREF, SITE } from "@/lib/site";
+import { PHONE_HREF, SITE, whatsappHref } from "@/lib/site";
 import { useState } from "react";
+
+// The shop's address as a map search, so no Google API key is needed
+const MAP_QUERY = encodeURIComponent(`${SITE.name}, ${SITE.street}, ${SITE.city} ${SITE.postalCode}`);
 
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
@@ -201,6 +204,29 @@ export default function ContactPage() {
           )}
         </div>
       </div>
+
+      <section id="visit-us" aria-label="Visit us" className="mt-12 md:mt-16 scroll-mt-24 grid lg:grid-cols-3 rounded-2xl overflow-hidden border border-outline-variant/30 bg-surface-container-low">
+        <div className="p-6 md:p-8 space-y-4">
+          <h2 className="font-headline-md text-2xl text-on-surface">Visit Us</h2>
+          <p className="text-sm text-on-surface-variant">See and feel our sarees and lehengas at our shop in Shahdara.</p>
+          <address className="not-italic text-sm text-on-surface leading-relaxed">
+            <strong>{SITE.name}</strong><br />
+            {SITE.street}, {SITE.city} {SITE.postalCode}
+          </address>
+          <div className="flex flex-wrap gap-2 text-xs font-semibold uppercase tracking-widest">
+            <a href={`https://www.google.com/maps/dir/?api=1&destination=${MAP_QUERY}`} target="_blank" rel="noopener noreferrer" className="press rounded-md bg-[#8B1A1A] text-white px-4 py-3">Get directions</a>
+            <a href={PHONE_HREF} className="press rounded-md border border-[#8B1A1A] text-[#8B1A1A] px-4 py-3">Call</a>
+            <a href={whatsappHref("Hello, I would like to visit your shop.")} target="_blank" rel="noopener noreferrer" className="press rounded-md border border-[#0F7A3E] text-[#0F7A3E] px-4 py-3">WhatsApp</a>
+          </div>
+        </div>
+        <iframe
+          title={`Map showing ${SITE.name}`}
+          src={`https://www.google.com/maps?q=${MAP_QUERY}&output=embed`}
+          loading="lazy"
+          referrerPolicy="no-referrer-when-downgrade"
+          className="lg:col-span-2 w-full h-80 lg:h-full lg:min-h-96 border-0"
+        />
+      </section>
     </div>
   );
 }
