@@ -1,5 +1,6 @@
 import { blogPath, getBlogs, getProducts, productPath } from "@/lib/catalog";
 import { FAQS } from "@/lib/faqs";
+import { GIFTING_FAQS, giftSummary } from "@/lib/gifting";
 import { productTypeOf } from "@/lib/productTags";
 import { SITE, absoluteUrl, clean, excerpt } from "@/lib/site";
 
@@ -21,6 +22,13 @@ export async function GET() {
       `- Email: ${SITE.email}`,
       `- Instagram: ${SITE.instagram}`,
       "- Prices are in Indian rupees (INR). Courier charges are extra.",
+    ].join("\n"),
+    [
+      "## Saree gifting",
+      "",
+      giftSummary(products.filter((p) => p.isGift)),
+      link("Gift sarees", "/gifting"),
+      ...GIFTING_FAQS.slice(0, 2).map((f) => `- **${f.question}** ${f.answer}`),
     ].join("\n"),
     ...types.map((type) =>
       [

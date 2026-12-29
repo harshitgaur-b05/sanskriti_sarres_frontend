@@ -47,7 +47,7 @@ const Niche = ({ className }: { className: string }) => (
   </svg>
 );
 
-export default function Chaukhat() {
+export default function Chaukhat({ from }: { from?: string }) {
   return (
     <div className="relative w-full h-[21rem] sm:h-96 lg:h-[27rem] overflow-hidden bg-[radial-gradient(ellipse_at_50%_0%,#7a1f2e,#3f0c15_75%)]">
       {/* Stretched to any width; the strokes keep their thickness */}
@@ -78,8 +78,10 @@ export default function Chaukhat() {
       {/* Finial, kept outside the SVG so it is not stretched */}
       <span aria-hidden="true" className="absolute left-1/2 top-[6%] size-3 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-[#f0d79a] ring-1 ring-[#f0d79a] ring-offset-2 ring-offset-[#4d101b]" />
       <div className="absolute inset-x-[10%] top-[30%] bottom-0 flex flex-col items-center justify-center text-center">
-        <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.4em] text-[#8a6a2f] mb-2 sm:mb-3">Shagun &amp; Tohfa</p>
-        <h1 className="font-headline-lg text-2xl sm:text-4xl lg:text-5xl text-[#4d101b] leading-tight text-balance max-w-2xl">Gifts wrapped in Indian heritage</h1>
+        <h1 className="max-w-2xl">
+          <span className="block font-body-md text-[10px] sm:text-xs font-semibold uppercase tracking-[0.3em] text-[#8a6a2f] mb-2 sm:mb-3">Best price in India{from && ` · gifting from ${from}`}</span>
+          <span className="block font-headline-lg text-2xl sm:text-4xl lg:text-5xl text-[#4d101b] leading-tight text-balance">Gifts wrapped in Indian heritage</span>
+        </h1>
         <p className="mt-3 max-w-xl text-xs sm:text-sm text-on-surface-variant">Sarees for weddings, festivals and the people you love. Ordering many? Open a piece and enquire on WhatsApp.</p>
         {/* Thread and bead divider */}
         <span aria-hidden="true" className="mt-4 flex items-center gap-2 text-[#a8823f]">

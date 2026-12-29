@@ -6,11 +6,22 @@ import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { useCart } from "@/lib/CartContext";
 
+const LINKS = [
+  ["/", "Home"],
+  ["/products", "Products"],
+  ["/gifting", "Gifting"],
+  ["/about", "About Us"],
+  ["/blog", "Blog"],
+  ["/contact", "Contact Us"],
+];
+
 export default function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const { totalItems, setCartOpen } = useCart();
   const pathname = usePathname();
+  // A product or blog post keeps its section marked
+  const current = (href: string) => ((href === "/" ? pathname === "/" : pathname.startsWith(href)) ? "page" : undefined);
 
   // Close mobile menu on route change
   useEffect(() => {
@@ -37,11 +48,12 @@ export default function Navbar() {
       <div className="h-20 max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop flex items-center justify-between">
         <div className="flex items-center gap-4 lg:gap-12">
           <button
-            className="lg:hidden text-on-surface"
+            className="nav-icon lg:hidden -mr-2 -ml-2"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             aria-label="Toggle Menu"
+            aria-expanded={isMobileMenuOpen}
           >
-            <span className="material-symbols-outlined text-2xl">menu</span>
+            <span className="material-symbols-outlined text-2xl">{isMobileMenuOpen ? "close" : "menu"}</span>
           </button>
 
           {/* Logo */}
@@ -60,51 +72,20 @@ export default function Navbar() {
 
           {/* Navigation Links */}
           <nav className="hidden lg:flex items-center gap-8">
-            <Link
-              href="/"
-              className="text-on-surface hover:text-primary transition-colors font-medium text-[14px] tracking-wide"
-            >
-              Home
-            </Link>
-            <Link
-              href="/products"
-              className="text-on-surface-variant hover:text-on-surface transition-colors font-medium text-[14px] tracking-wide"
-            >
-              Products
-            </Link>
-            <Link
-              href="/gifting"
-              className="text-on-surface-variant hover:text-on-surface transition-colors font-medium text-[14px] tracking-wide"
-            >
-              Gifting
-            </Link>
-            <Link
-              href="/about"
-              className="text-on-surface-variant hover:text-on-surface transition-colors font-medium text-[14px] tracking-wide"
-            >
-              About Us
-            </Link>
-            <Link
-              href="/blog"
-              className="text-on-surface-variant hover:text-on-surface transition-colors font-medium text-[14px] tracking-wide"
-            >
-              Blog
-            </Link>
-            <Link
-              href="/contact"
-              className="text-on-surface-variant hover:text-on-surface transition-colors font-medium text-[14px] tracking-wide"
-            >
-              Contact Us
-            </Link>
+            {LINKS.map(([href, label]) => (
+              <Link key={href} href={href} aria-current={current(href)} className="nav-link font-medium text-[14px] tracking-wide">
+                {label}
+              </Link>
+            ))}
           </nav>
         </div>
 
         {/* Action Icons */}
-        <div className="flex items-center gap-4 lg:gap-6">
+        <div className="flex items-center gap-1 lg:gap-3">
           <Link
             href="/products"
             aria-label="Search Catalog"
-            className="text-on-surface-variant hover:text-on-surface transition-colors flex items-center"
+            className="nav-icon"
           >
             <span className="material-symbols-outlined">search</span>
           </Link>
@@ -112,12 +93,12 @@ export default function Navbar() {
           {/* Cart Button */}
           <button
             onClick={() => setCartOpen(true)}
-            className="relative text-on-surface-variant hover:text-on-surface transition-colors"
+            className="nav-icon relative"
             aria-label={`Open cart, ${totalItems} items`}
           >
             <span className="material-symbols-outlined">shopping_bag</span>
             {totalItems > 0 && (
-              <span key={totalItems} className="badge-pop absolute -top-1.5 -right-1.5 w-4 h-4 bg-primary text-on-primary text-[9px] font-bold rounded-full flex items-center justify-center leading-none shadow-xs">
+              <span key={totalItems} className="badge-pop absolute top-0.5 right-0.5 w-4 h-4 bg-primary text-on-primary text-[9px] font-bold rounded-full flex items-center justify-center leading-none shadow-xs">
                 {totalItems > 9 ? "9+" : totalItems}
               </span>
             )}
@@ -131,48 +112,17 @@ export default function Navbar() {
           isMobileMenuOpen ? "max-h-[400px] py-4 opacity-100 scale-y-100" : "max-h-0 py-0 opacity-0 scale-y-95 border-transparent"
         }`}
       >
-        <Link
-          href="/"
-          className="font-label-md text-label-md text-on-surface uppercase tracking-widest hover:text-primary transition-colors py-2 border-b border-outline-variant/20 active:scale-[0.98]"
-          onClick={() => setIsMobileMenuOpen(false)}
-        >
-          Home
-        </Link>
-        <Link
-          href="/products"
-          className="font-label-md text-label-md text-on-surface-variant uppercase tracking-widest hover:text-on-surface transition-colors py-2 border-b border-outline-variant/20 active:scale-[0.98]"
-          onClick={() => setIsMobileMenuOpen(false)}
-        >
-          Products
-        </Link>
-        <Link
-          href="/gifting"
-          className="font-label-md text-label-md text-on-surface-variant uppercase tracking-widest hover:text-on-surface transition-colors py-2 border-b border-outline-variant/20 active:scale-[0.98]"
-          onClick={() => setIsMobileMenuOpen(false)}
-        >
-          Gifting
-        </Link>
-        <Link
-          href="/about"
-          className="font-label-md text-label-md text-on-surface-variant uppercase tracking-widest hover:text-on-surface transition-colors py-2 border-b border-outline-variant/20 active:scale-[0.98]"
-          onClick={() => setIsMobileMenuOpen(false)}
-        >
-          About Us
-        </Link>
-        <Link
-          href="/blog"
-          className="font-label-md text-label-md text-on-surface-variant uppercase tracking-widest hover:text-on-surface transition-colors py-2 border-b border-outline-variant/20 active:scale-[0.98]"
-          onClick={() => setIsMobileMenuOpen(false)}
-        >
-          Blog
-        </Link>
-        <Link
-          href="/contact"
-          className="font-label-md text-label-md text-on-surface-variant uppercase tracking-widest hover:text-on-surface transition-colors py-2 active:scale-[0.98]"
-          onClick={() => setIsMobileMenuOpen(false)}
-        >
-          Contact Us
-        </Link>
+        {LINKS.map(([href, label]) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={current(href)}
+            className="nav-link-mobile font-label-md text-label-md uppercase tracking-widest py-2 border-b border-outline-variant/20 last:border-0 text-on-surface-variant transition-transform active:scale-[0.98]"
+            onClick={() => setIsMobileMenuOpen(false)}
+          >
+            {label}
+          </Link>
+        ))}
       </div>
     </header>
   );

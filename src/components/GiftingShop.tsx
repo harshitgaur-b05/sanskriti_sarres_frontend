@@ -4,7 +4,7 @@ import { useState } from "react";
 import ProductCard from "@/components/ProductCard";
 import type { CatalogProduct } from "@/lib/catalog";
 
-const PRICES = [500, 800, 1000];
+const PRICES = [500, 800, 1000, 1500, 2000, 3000, 5000];
 
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
@@ -23,6 +23,9 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 export default function GiftingShop({ products }: { products: CatalogProduct[] }) {
   const [max, setMax] = useState<number | null>(null);
   const [category, setCategory] = useState("");
+  // Higher limits appear by themselves once there are gifts priced that high
+  const highest = Math.max(0, ...products.map((p) => Number(p.price) || 0));
+  const limits = PRICES.filter((_, i) => i < 3 || highest > PRICES[i - 1]);
   const categories = [...new Set(products.map((p) => p.category).filter(Boolean))].sort();
   const shown = products.filter((p) => (!category || p.category === category) && (max === null || (Number(p.price) > 0 && Number(p.price) <= max)));
   // One row that scrolls sideways on a phone
@@ -33,7 +36,7 @@ export default function GiftingShop({ products }: { products: CatalogProduct[] }
       <div className="space-y-2 mb-6">
         <div role="group" aria-label="Filter by price" className={row}>
           <Chip on={max === null} onClick={() => setMax(null)}>All prices</Chip>
-          {PRICES.map((p) => <Chip key={p} on={max === p} onClick={() => setMax(p)}>Under ₹{p.toLocaleString("en-IN")}</Chip>)}
+          {limits.map((p) => <Chip key={p} on={max === p} onClick={() => setMax(p)}>Under ₹{p.toLocaleString("en-IN")}</Chip>)}
         </div>
         {categories.length > 1 && (
           <div role="group" aria-label="Filter by category" className={row}>
