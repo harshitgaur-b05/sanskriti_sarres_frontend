@@ -1,5 +1,6 @@
 "use client";
 
+import { adminFetch } from "@/lib/adminApi";
 import React, { useState } from "react";
 import ProductImagesField, { MIN_PRODUCT_IMAGES } from "../ProductImagesField";
 import ProductTagsFields from "../ProductTagsFields";
@@ -126,7 +127,7 @@ export default function AddProductTab({ products, onSuccess, showToast }: Props)
 
     setSubmitting(true);
     try {
-      const res = await fetch(`${BACKEND_URL}/api/products`, {
+      const res = await adminFetch(`${BACKEND_URL}/api/products`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

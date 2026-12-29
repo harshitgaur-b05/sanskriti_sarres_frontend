@@ -1,5 +1,6 @@
 "use client";
 
+import { adminFetch, adminToken, clearAdminToken, setAdminToken } from "@/lib/adminApi";
 import React, { useCallback, useEffect, useState } from "react";
 import AdminLogin from "@/components/admin/AdminLogin";
 import AdminSidebar, { AdminTab } from "@/components/admin/AdminSidebar";
@@ -7,7 +8,7 @@ import ProductsTab, { Product } from "@/components/admin/AdminTabs/ProductsTab";
 import AddProductTab from "@/components/admin/AdminTabs/AddProductTab";
 import HeroTab from "@/components/admin/AdminTabs/HeroTab";
 import QuotesTab from "@/components/admin/AdminTabs/QuotesTab";
-import BlogTab, { Blog } from "@/components/admin/AdminTabs/BlogTab";
+import BlogTab from "@/components/admin/AdminTabs/BlogTab";
 import HomeSectionsTab from "@/components/admin/AdminTabs/HomeSectionsTab";
 import OrdersTab, { CustomerOrder } from "@/components/admin/AdminTabs/OrdersTab";
 
@@ -26,7 +27,6 @@ export default function AdminPage() {
   const [heroImages, setHeroImages] = useState<string[]>([]);
   const [heroSlides, setHeroSlides] = useState<{ imageUrl: string; targetUrl: string }[]>([]);
   const [heroInterval, setHeroInterval] = useState(4000);
-  const [blogs, setBlogs] = useState<Blog[]>([]);
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
 
@@ -39,36 +39,36 @@ export default function AdminPage() {
 
   // ── Auth ─────────────────────────────────────────────
   useEffect(() => {
-    if (localStorage.getItem("sanskriti_admin_auth") === "authenticated") {
-      setIsAuthenticated(true);
-    }
+    if (adminToken()) setIsAuthenticated(true);
   }, []);
 
-  const handleLogin = (email: string, password: string) => {
-    if (
-      (email.trim() === "admin@sanskriti.com" || email.trim() === "admin") &&
-      password === "admin123"
-    ) {
-      localStorage.setItem("sanskriti_admin_auth", "authenticated");
+  // The server checks the password, so it is not part of the website's code.
+  const handleLogin = async (email: string, password: string) => {
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
+      if (!res.ok) return setLoginError(res.status === 401 ? "Invalid email or password." : "Could not sign in. Please try again.");
+      setAdminToken((await res.json()).token);
       setIsAuthenticated(true);
       setLoginError("");
-    } else {
-      setLoginError("Invalid email or password.");
+    } catch {
+      setLoginError("Could not reach the server. Please try again.");
     }
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("sanskriti_admin_auth");
+    clearAdminToken();
     setIsAuthenticated(false);
     showToast("Logged out successfully.");
   };
 
-  const ADMIN_KEY = process.env.NEXT_PUBLIC_ADMIN_API_KEY || "sanskriti-admin-2024";
-
   const fetchProducts = useCallback(async () => {
     setLoadingProducts(true);
     try {
-      const res = await fetch(`${BACKEND_URL}/api/products?includeDrafts=1`);
+      const res = await adminFetch(`${BACKEND_URL}/api/products?includeDrafts=1`);
       if (res.ok) setProducts(await res.json());
     } catch (err) {
       console.error(err);
@@ -79,7 +79,7 @@ export default function AdminPage() {
 
   const fetchHero = useCallback(async () => {
     try {
-      const res = await fetch(`${BACKEND_URL}/api/admin/hero`);
+      const res = await adminFetch(`${BACKEND_URL}/api/admin/hero`);
       if (res.ok) {
         const data = await res.json();
         setHeroImage(data.imageUrl || "");
@@ -100,21 +100,10 @@ export default function AdminPage() {
     }
   }, []);
 
-  const fetchBlogs = useCallback(async () => {
-    try {
-      const res = await fetch(`${BACKEND_URL}/api/admin/blogs`);
-      if (res.ok) setBlogs(await res.json());
-    } catch (err) {
-      console.error(err);
-    }
-  }, []);
-
   const fetchOrders = useCallback(async () => {
     setLoadingOrders(true);
     try {
-      const res = await fetch(`${BACKEND_URL}/api/orders`, {
-        headers: { "x-admin-key": ADMIN_KEY },
-      });
+      const res = await adminFetch(`${BACKEND_URL}/api/orders`);
       if (res.ok) setOrders(await res.json());
       else console.error("Orders fetch failed:", res.status, await res.text());
     } catch (err) {
@@ -122,16 +111,15 @@ export default function AdminPage() {
     } finally {
       setLoadingOrders(false);
     }
-  }, [ADMIN_KEY]);
+  }, []);
 
   useEffect(() => {
     if (isAuthenticated) {
       fetchProducts();
       fetchHero();
-      fetchBlogs();
       fetchOrders();
     }
-  }, [isAuthenticated, fetchProducts, fetchHero, fetchBlogs, fetchOrders]);
+  }, [isAuthenticated, fetchProducts, fetchHero, fetchOrders]);
 
   // Remove the separate mount-time fetch — orders require admin auth
 
@@ -139,7 +127,7 @@ export default function AdminPage() {
   const handleSeedProducts = async () => {
     if (!confirm("This will replace current products with 10 pre-loaded luxury Saree products. Continue?")) return;
     try {
-      const res = await fetch(`${BACKEND_URL}/api/products/seed`, { method: "POST" });
+      const res = await adminFetch(`${BACKEND_URL}/api/products/seed`, { method: "POST" });
       if (res.ok) {
         const data = await res.json();
         showToast(data.message || "10 Sarees seeded!");
@@ -190,7 +178,7 @@ export default function AdminPage() {
           />
         )}
 
-        {activeTab === "quotes" && <QuotesTab adminKey={ADMIN_KEY} showToast={showToast} />}
+        {activeTab === "quotes" && <QuotesTab showToast={showToast} />}
 
         {activeTab === "all-products" && (
           <ProductsTab
@@ -225,10 +213,10 @@ export default function AdminPage() {
           />
         )}
 
-        {activeTab === "home" && <HomeSectionsTab adminKey={ADMIN_KEY} showToast={showToast} />}
+        {activeTab === "home" && <HomeSectionsTab showToast={showToast} />}
 
         {activeTab === "blogs" && (
-          <BlogTab blogs={blogs} onRefresh={fetchBlogs} showToast={showToast} />
+          <BlogTab products={products} showToast={showToast} />
         )}
       </main>
     </div>

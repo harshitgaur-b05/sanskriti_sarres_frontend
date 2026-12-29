@@ -1,5 +1,8 @@
 import { cache } from "react";
 import type { HomeSections } from "./homeSections";
+import type { BlogPost } from "./blog";
+
+export type { BlogPost };
 
 /** Server-side reads of the shop's data, so crawlers get real products in the HTML. */
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
@@ -40,19 +43,9 @@ export interface CatalogProduct {
   updatedAt?: string;
 }
 
-export interface BlogPost {
-  _id?: string;
-  id: string;
-  title: string;
-  content: string;
-  image?: string;
-  createdAt: string;
-  updatedAt?: string;
-}
-
-const get = (path: string) =>
+const get = (path: string, tags?: string[]) =>
   fetch(`${BACKEND_URL}${path}`, {
-    next: { revalidate: REFRESH_SECONDS },
+    next: { revalidate: REFRESH_SECONDS, tags },
     signal: AbortSignal.timeout(15000),
   });
 
@@ -60,9 +53,9 @@ const get = (path: string) =>
  * On the live site a failed refresh throws, so Next.js keeps serving the last good page
  * instead of caching an empty one. Builds and local development carry on without the backend.
  */
-async function getList<T>(path: string): Promise<T[]> {
+async function getList<T>(path: string, tags?: string[]): Promise<T[]> {
   try {
-    const res = await get(path);
+    const res = await get(path, tags);
     if (!res.ok) throw new Error(`${path} returned ${res.status}`);
     const data = await res.json();
     if (!Array.isArray(data)) throw new Error(`${path} did not return a list`);
@@ -75,7 +68,15 @@ async function getList<T>(path: string): Promise<T[]> {
 }
 
 export const getProducts = cache(() => getList<CatalogProduct>("/api/products"));
-export const getBlogs = cache(() => getList<BlogPost>("/api/admin/blogs"));
+export const getBlogs = cache(() => getList<BlogPost>("/api/blogs", ["blogs"]));
+
+/** A published post, or null for a missing one or a draft. */
+export const getBlog = cache(async (slug: string): Promise<BlogPost | null> => {
+  const res = await get(`/api/blogs/${encodeURIComponent(slug)}`, ["blogs"]);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Blog request returned ${res.status}`);
+  return res.json();
+});
 
 /** Never throws: the homepage has built-in sections to show when this is unavailable. */
 export const getHomeSections = cache(async (): Promise<Partial<HomeSections> | null> => {
@@ -105,4 +106,4 @@ export function decodeParam(value: string): string {
 }
 
 export const productPath = (p: CatalogProduct) => `/products/${encodeURIComponent(p.slug || p._id || p.id)}`;
-export const blogPath = (b: BlogPost) => `/blog/${b._id || b.id}`;
+export const blogPath = (b: BlogPost) => `/blog/${b.slug}`;

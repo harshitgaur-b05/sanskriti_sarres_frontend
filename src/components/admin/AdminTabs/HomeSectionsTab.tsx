@@ -1,5 +1,6 @@
 "use client";
 
+import { adminFetch } from "@/lib/adminApi";
 import { useCallback, useEffect, useState } from "react";
 import { withoutGeminiMark } from "@/lib/geminiWatermark";
 import { isVideo, videoSources, withDefaults, type HomeSections } from "@/lib/homeSections";
@@ -9,7 +10,6 @@ const MAX_VIDEO_MB = 100;
 const MAX_IMAGE_MB = 10;
 
 interface Props {
-  adminKey: string;
   showToast: (msg: string, type?: "success" | "error") => void;
 }
 
@@ -25,7 +25,7 @@ function Field({ label, value, onChange }: { label: string; value: string; onCha
   );
 }
 
-export default function HomeSectionsTab({ adminKey, showToast }: Props) {
+export default function HomeSectionsTab({ showToast }: Props) {
   // null until loaded, so a failed load can never be saved over the live sections.
   const [data, setData] = useState<HomeSections | null>(null);
   const [failed, setFailed] = useState(false);
@@ -33,7 +33,7 @@ export default function HomeSectionsTab({ adminKey, showToast }: Props) {
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(() => {
-    fetch(`${BACKEND_URL}/api/admin/home`, { cache: "no-store" })
+    adminFetch(`${BACKEND_URL}/api/admin/home`, { cache: "no-store" })
       .then((res) => {
         if (!res.ok) throw new Error();
         return res.json();
@@ -59,7 +59,7 @@ export default function HomeSectionsTab({ adminKey, showToast }: Props) {
     }
     setUploading((n) => n + 1);
     try {
-      const signed = await fetch(`${BACKEND_URL}/api/upload/signature`, { method: "POST", headers: { "x-admin-key": adminKey } });
+      const signed = await adminFetch(`${BACKEND_URL}/api/upload/signature`, { method: "POST" });
       if (!signed.ok) throw new Error("signature refused");
       const { cloudName, apiKey, folder, timestamp, signature } = await signed.json();
       const body = new FormData();
@@ -85,9 +85,9 @@ export default function HomeSectionsTab({ adminKey, showToast }: Props) {
     }
     setSaving(true);
     try {
-      const res = await fetch(`${BACKEND_URL}/api/admin/home`, {
+      const res = await adminFetch(`${BACKEND_URL}/api/admin/home`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
       if (!res.ok) throw new Error();

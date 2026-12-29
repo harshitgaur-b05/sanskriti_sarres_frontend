@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { blogPath, getBlogs } from "@/lib/catalog";
+import BlogCard from "@/components/BlogCard";
+import { getBlogs } from "@/lib/catalog";
 
 export const metadata: Metadata = {
   title: "The Weaver's Journal",
@@ -8,74 +9,41 @@ export const metadata: Metadata = {
   alternates: { canonical: "/blog" },
 };
 
-const defaultPosts = [
-  {
-    id: "1",
-    title: "The Anatomy of a Kanjivaram: Understanding Korvai",
-    createdAt: "October 12, 2025",
-    content: "Delve into the complex interlocking weave technique that defines authentic Kanchipuram silk sarees.",
-    image: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&q=80&w=800"
-  },
-  {
-    id: "2",
-    title: "Reviving the Kadhuwa Brocade",
-    createdAt: "September 28, 2025",
-    content: "An appreciation of traditional Kadhuwa weaving and the three-dimensional embossed motifs found in classic brocade sarees.",
-    image: "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&q=80&w=800"
-  },
-  {
-    id: "3",
-    title: "Styling Pastels for Winter Weddings",
-    createdAt: "September 15, 2025",
-    content: "A guide to draping sheer organzas and light silks for the modern bridal trousseau.",
-    image: "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&q=80&w=800"
-  }
-];
-
-export default async function BlogPage() {
-  const blogs = await getBlogs();
-  // Sample posts have no article page of their own, so they are not linked.
-  const displayBlogs = blogs.length > 0 ? blogs.map((b) => ({ ...b, href: blogPath(b) })) : defaultPosts.map((p) => ({ ...p, href: null }));
+export default async function BlogPage({ searchParams }: { searchParams: Promise<{ category?: string | string[] }> }) {
+  const { category } = await searchParams;
+  const all = await getBlogs();
+  const posts = typeof category === "string" ? all.filter((p) => p.category === category) : all;
+  const categories = [...new Set(all.map((p) => p.category).filter(Boolean))] as string[];
+  const chip = "rounded-full border px-4 py-1.5 text-xs font-semibold";
 
   return (
-    <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-16 md:py-24 font-sans">
-      <div className="text-center max-w-2xl mx-auto mb-16">
-        <span className="font-label-md text-[10px] md:text-xs uppercase tracking-[0.25em] text-on-surface-variant block mb-4">Editorial & Stories</span>
-        <h1 className="font-headline-lg lg:font-display-md text-headline-lg-mobile md:text-headline-lg lg:text-display-md text-on-surface mb-6">The Weaver's Journal</h1>
-        <p className="font-body-md text-sm md:text-base text-on-surface-variant leading-relaxed">
-          Chronicles of heritage, craftsmanship, and the art of draping. Explore the stories behind the loom.
-        </p>
-      </div>
+    <div className="max-w-container-max w-full mx-auto px-margin-mobile md:px-margin-desktop py-12 md:py-20">
+      <header className="text-center max-w-2xl mx-auto mb-10">
+        <span className="font-label-md text-xs uppercase tracking-[0.25em] text-on-surface-variant block mb-3">Editorial &amp; Stories</span>
+        <h1 className="font-headline-lg text-3xl md:text-4xl text-on-surface mb-4">The Weaver&apos;s Journal</h1>
+        <p className="text-sm text-on-surface-variant leading-relaxed">Chronicles of heritage, craftsmanship, and the art of draping.</p>
+      </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 lg:gap-12">
-        {displayBlogs.map((post) => (
-          <article key={post.id} className="group relative flex flex-col border border-outline-variant/20 rounded-lg overflow-hidden p-4 bg-surface-container-lowest">
-            <div className="aspect-[4/3] overflow-hidden rounded-md mb-6 bg-surface-container relative">
-              <img
-                src={post.image || "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&q=80&w=800"}
-                alt={post.title}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-              />
-              <div className="absolute top-4 left-4">
-                <span className="bg-surface-container-lowest/90 backdrop-blur-sm text-on-surface px-3 py-1 text-[9px] font-label-md uppercase tracking-widest rounded-sm">
-                  Handloom Story
-                </span>
-              </div>
-            </div>
-            <div className="flex-1 flex flex-col">
-              <span className="font-caption text-[11px] text-on-surface-variant uppercase tracking-widest mb-3">
-                {new Date(post.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}
-              </span>
-              <h2 className="font-title-lg text-xl md:text-2xl text-on-surface mb-3 group-hover:text-primary transition-colors leading-tight">
-                {post.href ? <Link href={post.href} className="after:absolute after:inset-0">{post.title}</Link> : post.title}
-              </h2>
-              <p className="font-body-md text-xs md:text-sm text-on-surface-variant mb-6 line-clamp-3 leading-relaxed">
-                {post.content}
-              </p>
-            </div>
-          </article>
-        ))}
-      </div>
+      {categories.length > 0 && (
+        <nav aria-label="Blog categories" className="flex flex-wrap justify-center gap-2 mb-10">
+          {categories.map((c) => (
+            <Link key={c} href={`/blog?category=${encodeURIComponent(c)}`} className={`${chip} ${c === category ? "bg-primary text-on-primary border-primary" : "border-outline-variant text-on-surface"}`}>
+              {c}
+            </Link>
+          ))}
+          {category && <Link href="/blog" className={`${chip} border-transparent text-primary underline`}>Clear filter</Link>}
+        </nav>
+      )}
+
+      {posts.length ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {posts.map((post) => <BlogCard key={post.id} post={post} />)}
+        </div>
+      ) : (
+        <p className="text-center text-on-surface-variant py-16">
+          {category ? "No stories in this category yet." : "Our first story is coming soon."}
+        </p>
+      )}
     </div>
   );
 }

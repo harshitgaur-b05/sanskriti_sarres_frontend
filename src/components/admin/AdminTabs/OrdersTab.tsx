@@ -1,5 +1,6 @@
 "use client";
 
+import { adminFetch } from "@/lib/adminApi";
 import React, { useState } from "react";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
@@ -63,11 +64,10 @@ export default function OrdersTab({ orders, loading, onRefresh, showToast }: Pro
   const handleStatusChange = async (orderId: string, newStatus: string) => {
     setUpdatingId(orderId);
     try {
-      const res = await fetch(`${BACKEND_URL}/api/orders/${orderId}/status`, {
+      const res = await adminFetch(`${BACKEND_URL}/api/orders/${orderId}/status`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-          "x-admin-key": process.env.NEXT_PUBLIC_ADMIN_API_KEY || "sanskriti-admin-2024",
         },
         body: JSON.stringify({ orderStatus: newStatus }),
       });
@@ -138,9 +138,8 @@ export default function OrdersTab({ orders, loading, onRefresh, showToast }: Pro
     let failed = 0;
     for (const o of targets) {
       try {
-        const res = await fetch(`${BACKEND_URL}/api/orders/${o._id}`, {
+        const res = await adminFetch(`${BACKEND_URL}/api/orders/${o._id}`, {
           method: "DELETE",
-          headers: { "x-admin-key": process.env.NEXT_PUBLIC_ADMIN_API_KEY || "sanskriti-admin-2024" },
         });
         if (!res.ok) failed++;
       } catch {

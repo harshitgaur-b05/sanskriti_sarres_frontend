@@ -1,5 +1,6 @@
 "use client";
 
+import { adminFetch } from "@/lib/adminApi";
 import React, { useState, useEffect } from "react";
 import HeroCarousel, { HeroSlide } from "@/components/HeroCarousel";
 
@@ -93,7 +94,7 @@ export default function HeroTab({
       reader.readAsDataURL(file);
     });
 
-    const res = await fetch(`${BACKEND_URL}/api/upload`, {
+    const res = await adminFetch(`${BACKEND_URL}/api/upload`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ image: base64Data, folder: "sanskriti_hero" }),
@@ -245,7 +246,7 @@ export default function HeroTab({
       const finalSlides = slides;
       const imagesList = finalSlides.map((s) => s.imageUrl);
 
-      const res = await fetch(`${BACKEND_URL}/api/admin/hero`, {
+      const res = await adminFetch(`${BACKEND_URL}/api/admin/hero`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

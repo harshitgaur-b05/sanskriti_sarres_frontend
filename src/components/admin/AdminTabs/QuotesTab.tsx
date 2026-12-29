@@ -1,5 +1,6 @@
 "use client";
 
+import { adminFetch } from "@/lib/adminApi";
 import React, { useCallback, useEffect, useState } from "react";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
@@ -15,27 +16,27 @@ interface Quote {
   createdAt: string;
 }
 
-export default function QuotesTab({ adminKey, showToast }: { adminKey: string; showToast: (msg: string, type?: "success" | "error") => void }) {
+export default function QuotesTab({ showToast }: { showToast: (msg: string, type?: "success" | "error") => void }) {
   const [quotes, setQuotes] = useState<Quote[] | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`${BACKEND_URL}/api/quotes`, { headers: { "x-admin-key": adminKey } });
+      const res = await adminFetch(`${BACKEND_URL}/api/quotes`);
       if (!res.ok) throw new Error();
       setQuotes(await res.json());
     } catch {
       showToast("Could not load quote requests", "error");
     }
-  }, [adminKey, showToast]);
+  }, [showToast]);
 
   useEffect(() => {
     void Promise.resolve().then(load);
   }, [load]);
 
   const toggle = async (q: Quote) => {
-    const res = await fetch(`${BACKEND_URL}/api/quotes/${q._id}/status`, {
+    const res = await adminFetch(`${BACKEND_URL}/api/quotes/${q._id}/status`, {
       method: "PUT",
-      headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: q.status === "new" ? "contacted" : "new" }),
     }).catch(() => null);
     if (res?.ok) load();

@@ -34,7 +34,7 @@ export async function GET() {
           }),
       ].join("\n")
     ),
-    ...(blogs.length ? [["## Journal", "", ...blogs.map((b) => link(b.title, blogPath(b), excerpt(b.content)))].join("\n")] : []),
+    ...(blogs.length ? [["## Journal", "", ...blogs.map((b) => link(b.title, blogPath(b), excerpt(b.excerpt || b.intro)))].join("\n")] : []),
     ["## Common questions", "", ...FAQS.map((f) => `- **${f.question}** ${f.answer}`)].join("\n"),
     [
       "## Shop information",

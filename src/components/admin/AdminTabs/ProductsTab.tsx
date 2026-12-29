@@ -1,5 +1,6 @@
 "use client";
 
+import { adminFetch } from "@/lib/adminApi";
 import React, { useMemo, useRef, useState } from "react";
 import ProductImagesField, { MIN_PRODUCT_IMAGES } from "../ProductImagesField";
 import ProductTagsFields from "../ProductTagsFields";
@@ -128,7 +129,7 @@ function EditModal({ product, allProducts, onClose, onSaved, showToast }: EditMo
         : form.category;
 
     try {
-      const res = await fetch(`${BACKEND_URL}/api/products/${getId(product)}`, {
+      const res = await adminFetch(`${BACKEND_URL}/api/products/${getId(product)}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -622,7 +623,7 @@ export default function ProductsTab({
 
   const toggleBestSeller = async (product: Product) => {
     try {
-      const res = await fetch(`${BACKEND_URL}/api/products/${getId(product)}`, {
+      const res = await adminFetch(`${BACKEND_URL}/api/products/${getId(product)}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isBestSeller: !product.isBestSeller }),
@@ -639,7 +640,7 @@ export default function ProductsTab({
   const handleDelete = async (product: Product) => {
     if (!confirm(`Delete "${product.name}"?`)) return;
     try {
-      const res = await fetch(`${BACKEND_URL}/api/products/${getId(product)}`, { method: "DELETE" });
+      const res = await adminFetch(`${BACKEND_URL}/api/products/${getId(product)}`, { method: "DELETE" });
       if (res.ok) {
         showToast("Product deleted successfully");
         onRefresh();
@@ -662,7 +663,7 @@ export default function ProductsTab({
     queue.pending += 1;
     queue.tail = queue.tail.then(async () => {
       try {
-        const res = await fetch(`${BACKEND_URL}/api/products/${id}/stock`, {
+        const res = await adminFetch(`${BACKEND_URL}/api/products/${id}/stock`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
@@ -682,7 +683,7 @@ export default function ProductsTab({
   // ── Duplicate ──
   const handleDuplicate = async (p: Product) => {
     try {
-      const res = await fetch(`${BACKEND_URL}/api/products/${getId(p)}/duplicate`, { method: "POST" });
+      const res = await adminFetch(`${BACKEND_URL}/api/products/${getId(p)}/duplicate`, { method: "POST" });
       if (!res.ok) throw new Error();
       const copy = await res.json();
       showToast("Copy created as a draft — update the details and publish.");
@@ -710,7 +711,7 @@ export default function ProductsTab({
     if (targets.length === 0) return;
     setBusy(true);
     try {
-      const res = await fetch(`${BACKEND_URL}/api/products/bulk-update`, {
+      const res = await adminFetch(`${BACKEND_URL}/api/products/bulk-update`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ updates: targets.map((p) => ({ id: getId(p), ...build(p) })) }),
@@ -786,7 +787,7 @@ export default function ProductsTab({
     if (!confirm(`Apply changes from ${updates.length} CSV row(s)? This overwrites stock/prices for matching products.`)) return;
     setBusy(true);
     try {
-      const res = await fetch(`${BACKEND_URL}/api/products/bulk-update`, {
+      const res = await adminFetch(`${BACKEND_URL}/api/products/bulk-update`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ updates }),

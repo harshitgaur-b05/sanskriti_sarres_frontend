@@ -1,5 +1,6 @@
 "use client";
 
+import { adminFetch } from "@/lib/adminApi";
 import React, { useRef, useState } from "react";
 import { withoutGeminiMark } from "@/lib/geminiWatermark";
 
@@ -43,7 +44,7 @@ async function compress(file: File, maxSide = 1600, quality = 0.85): Promise<str
 async function uploadOne(file: File): Promise<string> {
   // Cleaned at full size: shrinking first would move and resize the sparkle.
   const image = await compress(await withoutGeminiMark(file));
-  const res = await fetch(`${BACKEND_URL}/api/upload`, {
+  const res = await adminFetch(`${BACKEND_URL}/api/upload`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ image, folder: "sanskriti_products" }),
